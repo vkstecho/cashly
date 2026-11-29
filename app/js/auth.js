@@ -24,7 +24,7 @@ function loadCashlyProfile(user){
   }
   ad={...(stored||(ownsLegacy?previous:{})),uid:user.uid,in:true};
   ad.name=ad.name||user.displayName||"User";
-  ad.phone=phone||ad.phone||"";
+  ad.phone=typeof stored?.phone==="string"?stored.phone:phone||ad.phone||"";
   ad.email=email;
   persistCashlyProfile();
 }
@@ -36,6 +36,8 @@ function svA(p,n){
   persistCashlyProfile();
 }
 function clearCashlySession(){
+  if(typeof clearStatementPreview==="function")clearStatementPreview();
+  if(uid)SmsBridge.pause(uid).catch(()=>{});
   unlockedUid=null;itrUnlocked=false;uid=null;ad=null;D=emptyD();DK="mf_v5";
   syncConflict=null;syncSeenToken=null;showSyncStatus("local");
   closePinModal();
@@ -54,6 +56,7 @@ function clearCashlySession(){
 }
 async function logout(){
   if(!fbOk)return;
+  try{await SmsBridge.pause(uid)}catch(error){toast("Pause SMS tracking before signing out.");return;}
   clearCashlySession();
   try{await auth.signOut()}catch(error){toast("Unable to sign out. Please retry.");goApp();}
 }
@@ -268,21 +271,19 @@ function getReferralStats(){return JSON.parse(localStorage.getItem("mf_referrals
 function trackShare(){var s=getReferralStats();s.shared++;localStorage.setItem("mf_referrals",JSON.stringify(s))}
 
 // PREMIUM (placeholder)
-function isPremium(){return localStorage.getItem("mf_premium")==="1"}
-function showPremiumModal(){
-  var html='<div class="bio-prompt" id="premModal" onclick="document.getElementById(\'premModal\').remove()"><div class="bio-card" onclick="event.stopPropagation()"><div class="bio-icon" style="background:linear-gradient(135deg,#FFD700,#FFA000);font-size:42px">\u{1F48E}</div><div style="font-size:22px;font-weight:700;color:#16A34A;margin-bottom:12px">Cashly Premium</div><div style="text-align:left;color:#666;font-size:14px;line-height:1.8;margin-bottom:20px"><div>\u2713 Unlimited custom categories</div><div>\u2713 Receipt photo storage</div><div>\u2713 Advanced analytics & reports</div><div>\u2713 Multiple wallets/accounts</div><div>\u2713 Priority support</div><div>\u2713 Ad-free forever</div></div><div style="font-size:28px;font-weight:700;color:#16A34A;margin-bottom:4px">\u20B999/year</div><div style="color:#999;font-size:12px;margin-bottom:20px">Less than \u20B98.5/month</div><button class="xbtn xbp" onclick="toast(\'Premium coming soon! Notified you\');document.getElementById(\'premModal\').remove()">Notify Me When Available</button><button class="onb-skip" onclick="document.getElementById(\'premModal\').remove()" style="margin-top:8px;width:100%">Maybe later</button></div></div>';
-  var div=document.createElement("div");div.innerHTML=html;document.body.appendChild(div.firstChild);
-}
-
 // THEME
 function getTheme(){return localStorage.getItem("mf_theme")||"light"}
 function applyNativeTheme(theme){
+  if(window.Capacitor?.isPluginAvailable?.("CashlySystemBars")){
+    window.Capacitor.Plugins.CashlySystemBars.setAppearance({dark:theme==="dark"}).catch(()=>{});
+    return;
+  }
   var bar=window.Capacitor?.Plugins?.StatusBar;
   if(!bar)return;
   bar.setStyle({style:theme==="dark"?"DARK":"LIGHT"}).catch(()=>{});
   bar.setBackgroundColor({color:theme==="dark"?"#141d23":"#f3f6f4"}).catch(()=>{});
 }
-function setTheme(t){applyNativeTheme(t);localStorage.setItem("mf_theme",t);document.documentElement.setAttribute("data-theme",t);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",t==="dark"?"#0f1117":"#F2F2F2")}
+function setTheme(t){applyNativeTheme(t);localStorage.setItem("mf_theme",t);document.documentElement.setAttribute("data-theme",t);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",t==="dark"?"#141d23":"#f3f6f4")}
 function toggleTheme(){setTheme(getTheme()==="dark"?"light":"dark");if(mT)rM();rH();rC()}
 // Apply on load
 setTheme(getTheme());
@@ -498,28 +499,15 @@ function shareApp(){
   }
 }
 
-function editProfile(){
-  oM("editProf");
-  mS={editName:ad?ad.name:"",editPhone:ad?ad.phone||"":""};
-  rM();
-}
-function saveProfile(){
-  if(!mS.editName||mS.editName.length<2){toast("Enter valid name");return}
-  var ph=(mS.editPhone||"").replace(/[^0-9]/g,"");
-  if(ph&&ph.length!==10){toast("Phone must be 10 digits");return}
-  ad.name=mS.editName.trim();
-  if(ph)ad.phone=ph;
-  persistCashlyProfile();
-  cloudSync();
-  toast("Profile updated!");
-  cM();rH();rM();
-}
-function rEditProfModal(){
-  return '<div class="mh"><span class="xmt">Edit Profile</span><button class="xmc" onclick="cM()">\u00D7</button></div>'+
-    '<div style="text-align:center;padding:8px 0 16px"><div style="font-size:13px;color:var(--text-muted)">Update your display info. Note: changing phone number does not change login phone.</div></div>'+
-    '<div class="ig"><label class="il">Display Name</label><input class="inp" value="'+esc(mS.editName||"")+'" oninput="mS.editName=this.value" placeholder="Your name"></div>'+
-    '<div class="ig"><label class="il">Mobile Number</label><div class="xpw"><span class="xpp">+91</span><input class="xpi" value="'+esc(mS.editPhone||"")+'" oninput="mS.editPhone=this.value.replace(/[^0-9]/g,\'\').slice(0,10)" placeholder="10-digit number" inputmode="numeric"></div></div>'+
-    '<button class="sub" onclick="saveProfile()">Save Changes</button>';
+function editProfile(){sV("profileEdit")}
+function saveProfile(event){
+  event.preventDefault();
+  if(!syncOwner(uid))return;
+  var fields=new FormData(event.target),name=String(fields.get("name")||"").trim(),phone=String(fields.get("phone")||"").trim();
+  if(name.length<2||name.length>80||phone&&!/^\d{10}$/.test(phone)){toast("Check name and contact number");return;}
+  ad.name=name;ad.phone=phone;
+  persistCashlyProfile();cloudSync();
+  toast("Profile updated");rH();goBackRoute("account");
 }
 
 // PROFILE PICTURE
@@ -535,7 +523,7 @@ function uploadProfilePic(){
       if(!syncOwner(owner))return;
       ad.pic=ev.target.result;
       persistCashlyProfile();
-      cloudSync();toast("Profile updated!");rH();rM();
+      cloudSync();toast("Profile updated!");rH();if($("profilePhoto"))$("profilePhoto").innerHTML=accountAvatar(ad.name.charAt(0).toUpperCase());
     };
     r.readAsDataURL(f);
   };
@@ -564,7 +552,7 @@ function setupBiometric(){
     var idArr=Array.from(new Uint8Array(cred.rawId));
     localStorage.setItem("mf_bio_id",JSON.stringify(idArr));
     localStorage.setItem("mf_bio_user",JSON.stringify(ad));
-    toast("\u{1F510} Fingerprint enabled!");rM();
+    toast("\u{1F510} Fingerprint enabled!");rC();
   }).catch(function(e){toast("Setup failed: "+(e.message||"cancelled"))});
 }
 function loginBiometric(){
@@ -574,7 +562,7 @@ function disableBiometric(){
   if(confirm("Disable fingerprint login?")){
     localStorage.removeItem("mf_bio_id");
     localStorage.removeItem("mf_bio_user");
-    toast("Fingerprint disabled");rM();
+    toast("Fingerprint disabled");rC();
   }
 }
 

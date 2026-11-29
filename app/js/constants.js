@@ -19,16 +19,6 @@ var BASE_CATS=[
 {id:"family",l:"From Friends & Family",i:"👥",c:"#16A34A",t:"i",g:"income"}
 ];
 var CATS=BASE_CATS.slice();
-var AXIO_MAP={
-"FOOD & DRINKS":"food","VEGETABLES":"vegetables","FRUITS":"vegetables",
-"GROCERIES":"groceries","SHOPPING":"shopping","BILLS":"bills",
-"TRANSPORT":"transport","TRAVEL":"transport","FUEL":"fuel",
-"ENTERTAINMENT":"entertainment","HEALTH":"health","EDUCATION":"education",
-"RENT":"rent","HOME":"rent","DAILY CARE":"dailycare","BABY CARE":"dailycare",
-"INVESTMENT":"investment","INSURANCE":"insurance","OTHER":"other",
-"LEN DEN":"other","CREDIT":"family","SALARY":"salary",
-"REFUND":"family","BILL PAYMENT":"other","TRANSFER":"other"
-};
 var MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var MOFULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function gC(id){for(var i=0;i<CATS.length;i++)if(CATS[i].id===id)return CATS[i];return BASE_CATS.find(function(category){return category.id==="other"})}

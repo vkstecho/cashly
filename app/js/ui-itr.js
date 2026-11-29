@@ -231,9 +231,9 @@ function renderHRACalc(){
 
 // MODALS
 var mT="",mS={};
-function oM(t){mT=t;if(t==="add")mS={type:"expense",category:"food",amount:"",note:"",date:tdy(),tags:[],receipt:null,excluded:false};else if(t==="editProf")mS={editName:"",editPhone:""};else if(t==="split")mS={title:"",total:"",names:["",""]};else if(t==="recurring")mS={name:"",amount:"",category:"bills",frequency:"Monthly",day:"1"};else if(t==="name")mS={nameInput:""};else if(t==="linkphone")mS={linkStep:"num",linkPhone:"",linkOtp:"",linkConf:null,linkPhoneFull:""};else if(t==="pdfrange")mS={rangeFrom:tMo()+"-01",rangeTo:tdy(),preset:"month"};rM();$("OV").classList.remove("hidden")}
+function oM(t){mT=t;if(t==="add")mS={type:"expense",category:"food",amount:"",note:"",date:tdy(),tags:[],receipt:null,excluded:false};else if(t==="split")mS={title:"",total:"",names:["",""]};else if(t==="recurring")mS={name:"",amount:"",category:"bills",frequency:"Monthly",day:"1"};else if(t==="name")mS={nameInput:""};else if(t==="linkphone")mS={linkStep:"num",linkPhone:"",linkOtp:"",linkConf:null,linkPhoneFull:""};else if(t==="pdfrange")mS={rangeFrom:tMo()+"-01",rangeTo:tdy(),preset:"month"};rM();$("OV").classList.remove("hidden")}
 function cM(){if(mT==="name"){var n=mS&&mS.nameInput?String(mS.nameInput).trim():"";if(!n){toast("Please enter your name to continue");return}}$("OV").classList.add("hidden")}
-function rM(){var m=$("ML");if(mT==="add")m.innerHTML=rAM();else if(mT==="split")m.innerHTML=rSM();else if(mT==="recurring")m.innerHTML=rRM();else if(mT==="editProf")m.innerHTML=rEditProfModal();else if(mT==="settings")m.innerHTML=rStM();else if(mT==="name")m.innerHTML=rNameModal();else if(mT==="linkphone")m.innerHTML=rLinkPhoneModal();else if(mT==="pdfrange")m.innerHTML=rPdfRangeModal()}
+function rM(){var m=$("ML");if(mT==="add")m.innerHTML=rAM();else if(mT==="split")m.innerHTML=rSM();else if(mT==="recurring")m.innerHTML=rRM();else if(mT==="name")m.innerHTML=rNameModal();else if(mT==="linkphone")m.innerHTML=rLinkPhoneModal();else if(mT==="pdfrange")m.innerHTML=rPdfRangeModal()}
 function rPdfRangeModal(){
   function pb(key,label){return '<button onclick="setStmtRange(\''+key+'\')" style="flex:1;min-width:78px;padding:9px 6px;border:1.5px solid '+(mS.preset===key?"#16A34A":"#E0E0E0")+';background:'+(mS.preset===key?"#EDE7F6":"#fff")+';color:'+(mS.preset===key?"#16A34A":"#666")+';border-radius:10px;font-size:12px;font-weight:600;cursor:pointer">'+label+'</button>'}
   var n=D.transactions.filter(function(t){return !t.excluded&&t.date&&(!mS.rangeFrom||t.date>=mS.rangeFrom)&&(!mS.rangeTo||t.date<=mS.rangeTo)}).length;
@@ -320,7 +320,10 @@ function subA(){
     D.transactions.sort(function(a,b){return(b.date||"").localeCompare(a.date||"")});
     sv();toast("Updated!");cM();rC(true);return;
   }
-  D.transactions.unshift({id:genId(),type:mS.type,amount:a,category:mS.category,note:mS.note,date:mS.date,createdAt:Date.now(),tags:mS.tags||[],receipt:mS.receipt||null,excluded:!!mS.excluded,accountId:accountId,toAccountId:toAccountId});
+  if(mS.transactionRef&&D.transactions.some(transaction=>transaction.transactionRef===mS.transactionRef)){
+    return toast("Check the matching reference in Transactions.");
+  }
+  D.transactions.unshift({id:genId(),...(mS.transactionRef?{transactionRef:mS.transactionRef}:{}),type:mS.type,amount:a,category:mS.category,note:mS.note,date:mS.date,createdAt:Date.now(),tags:mS.tags||[],receipt:mS.receipt||null,excluded:!!mS.excluded,accountId:accountId,toAccountId:toAccountId});
   D.transactions.sort(function(a,b){return(b.date||"").localeCompare(a.date||"")});
   sv();toast(mS.type==="income"?"Income added!":"Expense added!");cM();rC();
 }

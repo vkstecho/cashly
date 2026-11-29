@@ -10,6 +10,7 @@ function goApp(){
       if(auth.currentUser&&auth.currentUser.uid===userId){
         unlockedUid=userId;
         goApp();
+        resumeSmsTracking();
       }
     });
     return;
@@ -125,6 +126,7 @@ function sv(){
     syncSeenToken=record.token;
   }catch(error){showSyncStatus("failed");toast("This change could not be saved on this device.");return;}
   cloudLoad();
+  return true;
 }
 function cloudSync(){sv()}
 function cloudLoad(resolution){
@@ -266,62 +268,11 @@ function homeNav(kind){
 // Here we provide: paste SMS, share-target friendly parser, and common Indian bank patterns.
 
 function parseIndianBankSMS(text){
-  if(!text || typeof text !== "string") return null;
-  var t = text.replace(/\s+/g, " ").trim();
-  if(/\b(?:otp|one.time password|failed|declined|unsuccessful|pending|due date|minimum due)\b/i.test(t))return null;
-  var incoming=/\b(?:credited|deposited|received)\b/i.test(t);
-  var outgoing=/\b(?:debited|spent|paid|withdrawn|sent)\b/i.test(t);
-  if(incoming===outgoing)return null;
-  var amount=null,type=incoming?"income":"expense",merchant="",account="",date="";
-
-  // Amount patterns: Rs.1,234.56 | INR 1234 | ₹1234.00 | Rs 1234
-  var amtMatch = t.match(/(?:Rs\.?|INR|₹)\s*([0-9,]+(?:\.\d{1,2})?)/i);
-  if(amtMatch) amount = parseFloat(amtMatch[1].replace(/,/g,""));
-  if(!amount || !Number.isFinite(amount) || amount > 9999999999.99) return null;
-
-  // VPA / merchant hints
-  var merchMatch = t.match(/(?:to|at|from|info:)\s+([A-Za-z0-9@._\-\s]{3,40})/i);
-  if(merchMatch) merchant = merchMatch[1].trim().slice(0,40);
-
-  // Account last 4
-  var accMatch = t.match(/(?:A\/c|Ac|Account|XX|x{2,})[\s\-]*([0-9]{3,4})/i);
-  if(accMatch) account = accMatch[1];
-
-  // Date
-  var dMatch = t.match(/(\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4})/);
-  if(dMatch){
-    var parts = dMatch[1].split(/[-\/]/);
-    if(parts.length===3){
-      var dd = parts[0].padStart(2,"0"), mm = parts[1].padStart(2,"0"), yy = parts[2];
-      if(yy.length===2) yy = "20"+yy;
-      date = yy+"-"+mm+"-"+dd;
-    }
-  }
-  if(!date){
-    var now = new Date();
-    date = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
-  }
-
-  if(!Number.isFinite(Date.parse(date+"T00:00:00Z"))||new Date(date+"T00:00:00Z").toISOString().slice(0,10)!==date)return null;
-  // Category guess
-  var cat = "other";
-  var low = (merchant+" "+t).toLowerCase();
-  if(/swiggy|zomato|restaurant|cafe|food|dominos|pizza/.test(low)) cat = "food";
-  else if(/uber|ola|rapido|petrol|fuel|irctc|metro/.test(low)) cat = "transport";
-  else if(/amazon|flipkart|myntra|ajio|meesho/.test(low)) cat = "shopping";
-  else if(/electricity|water|gas|recharge|jio|airtel|vi /.test(low)) cat = "bills";
-  else if(/salary|payroll/.test(low)) cat = "salary";
-
-  if(type==="income"&&cat!=="salary")cat="family";
-  return {
-    amount: amount,
-    type: type,
-    note: merchant || "SMS Import",
-    category: cat,
-    date: date,
-    accountHint: account,
-    raw: t
-  };
+  var result=CashlySms.parse(text);
+  if(!result||!result.amountPaise||!result.type||result.kind!=="payment")return null;
+  return {amount:result.amountPaise/100,type:result.type,note:result.merchant||"SMS import",
+    category:result.category,date:result.date,accountHint:result.masked,transactionRef:result.reference,
+    raw:String(text).trim().replace(/\s+/g," ")};
 }
 
 function openSMSImport(){
@@ -358,7 +309,8 @@ function runSMSParse(){
   window._smsParsed = parsed;
   var h = '<div style="font-weight:700;font-size:14px;margin-bottom:10px">Detected '+parsed.length+' transaction'+(parsed.length>1?"s":"")+'</div>';
   parsed.forEach(function(p,i){
-    h += '<div class="set-card" style="padding:10px 12px"><div class="set-text"><div class="set-title">'+esc(p.note)+' · '+p.type+'</div><div class="set-sub">'+p.date+' · '+(p.accountHint?"A/c "+p.accountHint+" · ":"")+esc(p.raw.slice(0,40))+'...</div></div><div style="font-weight:700;color:'+(p.type==="income"?"#16A34A":"#1a1a1a")+'">'+fF(p.amount)+'</div></div>';
+    h += '<div class="set-card"><div class="set-text"><div class="set-title">'+esc(p.note)+' · '+p.type+'</div>'+
+      '<label class="set-sub">Date <input type="date" data-index="'+i+'" value="'+esc(p.date)+'" onchange="_smsParsed[this.dataset.index].date=this.value"></label></div><strong>'+fF(p.amount)+'</strong></div>';
   });
   h += '<button class="sub" style="margin-top:12px" onclick="importParsedSMS()">Import all</button>';
   box.innerHTML = h;
@@ -367,8 +319,9 @@ function runSMSParse(){
 async function importParsedSMS(){
   var list=window._smsParsed||[],owner=uid;
   if(!list.length){toast("Nothing to import");return;}
+  if(list.some(item=>!item.date)){toast("Set a date for each message");return;}
   window._smsParsed=[];
-  var count=0,seen=new Set(D.transactions.map(transaction=>transaction.smsImportId).filter(Boolean));
+  var ownerLedger=D.transactions,added=[],count=0,overlap=0,seen=new Set(D.transactions.map(transaction=>transaction.smsImportId).filter(Boolean));
   try{
     for(var item of list){
       var basis=String(item.raw||"").trim().replace(/\s+/g," ").toLowerCase();
@@ -376,12 +329,23 @@ async function importParsedSMS(){
       var fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
       if(!syncOwner(owner))return;
       if(seen.has(fingerprint)||D.transactions.some(t=>t.smsImportId===fingerprint))continue;
+      if(item.transactionRef&&D.transactions.concat(added).some(transaction=>transaction.transactionRef===item.transactionRef)){
+        overlap++;continue;
+      }
       seen.add(fingerprint);
-      D.transactions.unshift({id:"sms_"+fingerprint,type:item.type,amount:item.amount,category:item.category,
-        note:item.note,date:item.date,tags:["sms-import"],excluded:false,smsImportId:fingerprint});
+      added.push({id:"sms_"+fingerprint,type:item.type,amount:item.amount,category:item.category,
+        note:item.note,date:item.date,tags:["sms-import"],excluded:false,smsImportId:fingerprint,
+        transactionRef:item.transactionRef||""});
       count++;
     }
-    if(count)sv();
-    cM();toast(count?"Imported "+count+" transaction"+(count===1?"":"s"):"These messages have already been imported");rC();
+    if(count){
+      if(!syncOwner(owner))return;
+      ownerLedger=D.transactions;D.transactions=added.concat(ownerLedger);
+      if(!sv()){D.transactions=ownerLedger;window._smsParsed=list;return;}
+    }
+    cM();
+    toast(overlap?"Imported "+count+". Check "+overlap+" matching reference"+(overlap===1?"":"s")+" in Transactions.":
+      count?"Imported "+count+" transaction"+(count===1?"":"s"):"These messages have already been imported");
+    rC();
   }catch(error){window._smsParsed=list;toast("Unable to review this import on this device.");}
 }

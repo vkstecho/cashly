@@ -746,3 +746,44 @@ button.cashly-transaction-row{width:100%;font:inherit;color:var(--text);backgrou
 .week-summary>div{flex:1;min-width:0}
 .week-summary strong,.week-change{overflow-wrap:anywhere}
 .week-change{min-width:0}
+
+/* Cashly V8.2 compact money manager surfaces. */
+.cashly-spend-ring{position:relative}
+.cashly-spend-ring .axio-ring{width:178px;height:178px;display:block}
+.spend-ring-label{position:absolute;inset:29% 14%;display:grid;align-content:center;gap:4px;text-align:center}
+.spend-ring-label strong{font-size:clamp(16px,4.6vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.1}
+.spend-ring-label small{font-size:11px;color:var(--text-muted);font-weight:600}
+.spend-ring-label small.over{color:#a93142}
+[data-view="spends"] .axio-home{padding-block:8px}
+[data-view="spends"] .axio-stats{margin-top:5px}
+[data-view="spends"] .axio-pill:first-child svg{color:#3465b3}
+[data-view="spends"] .axio-pill:last-child svg{color:#7950ad}
+[data-view="account"] .cashly-profile{margin:8px 0 14px;padding:12px;border-radius:12px;gap:12px}
+[data-view="account"] .cashly-profile-avatar{height:47px;width:47px;font-size:19px}
+[data-view="account"] .cashly-profile small{margin-top:2px;overflow-wrap:anywhere}
+[data-view="account"] .preference-group{margin-top:12px}
+.preference-icon.tone-chart,.tone-document,.tone-sources{background:#e5eefc;color:#325da3}
+.preference-icon.tone-sms,.tone-settings{background:#e8e8fc;color:#6044a1}
+.preference-icon.tone-lock,.tone-archive,.tone-book{background:#e4efe9;color:#30624e}
+.preference-icon.tone-sun,.tone-clock,.tone-money{background:#f8eecf;color:#845b13}
+.preference-icon.tone-exit{background:#fbe7e9;color:#942d46}
+[data-theme="dark"] .preference-icon[class*="tone-"]{background:var(--primary-light);color:var(--primary)}
+.cashly-settings-form{display:grid;gap:12px;border:1px solid var(--border);background:var(--card);border-radius:14px;padding:14px}
+.cashly-settings-form label{display:grid;gap:5px;font-weight:600}
+.cashly-settings-form input,.cashly-settings-form select{width:100%;font-size:16px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);padding:10px}
+.cashly-settings-form p{font-size:12px;color:var(--text-muted);margin:0}
+.cashly-settings-form .cashly-profile-avatar{border:0}
+.cashly-account-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 12px 10px}
+[data-view="splits"] .split-card,[data-view="splitdetail"] .cashly-summary{border:1px solid var(--border);border-radius:12px}
+.sms-status{padding:12px 14px}
+.sms-status dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:12px;margin-block:10px}
+.sms-status dd{text-align:right;margin:0}
+.sms-status .cashly-action+.cashly-action{margin-inline-start:6px}
+.sms-privacy{padding:10px 14px;margin:0}
+.cashly-settings-form input[type="checkbox"]{width:auto}
+
+#statement-preview .cashly-settings-form :is(form,fieldset,details){display:grid;gap:8px;min-width:0}
+#statement-preview .cashly-settings-form :is(select,pre){max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+#statement-preview fieldset{border:1px solid var(--bd);border-radius:12px;padding:10px}
+#statement-preview summary{cursor:pointer;font-size:14px;padding:8px 0;overflow-wrap:anywhere}
+#statement-preview p{overflow-wrap:anywhere}

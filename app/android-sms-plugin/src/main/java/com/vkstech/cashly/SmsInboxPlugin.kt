@@ -1,13 +1,6 @@
 package com.vkstech.cashly
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.database.Cursor
-import android.net.Uri
-import android.provider.Telephony
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -16,108 +9,55 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 
-/**
- * Capacitor plugin: read device SMS inbox (Android only).
- * Register in MainActivity:
- *   registerPlugin(SmsInboxPlugin::class.java)
- *
- * Required permission in AndroidManifest.xml:
- *   <uses-permission android:name="android.permission.READ_SMS" />
- */
-@CapacitorPlugin(
-    name = "SmsInbox",
-    permissions = [
-        Permission(strings = [Manifest.permission.READ_SMS], alias = "sms")
-    ]
-)
+@CapacitorPlugin(name = "SmsInbox", permissions = [
+    Permission(strings = [Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS], alias = "tracking")
+])
 class SmsInboxPlugin : Plugin() {
-
-    @PluginMethod
-    fun checkPermission(call: PluginCall) {
-        val granted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.READ_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-        val ret = JSObject()
-        ret.put("status", if (granted) "granted" else "prompt")
-        call.resolve(ret)
+    private fun withOwner(call: PluginCall, action: (String) -> Unit) {
+        val owner = call.getString("owner")
+        if (!SmsTrackingStore.validOwner(owner)) { call.reject("Authenticated owner required"); return }
+        try { action(owner!!) }
+        catch (_: SecurityException) { call.reject("SMS permission unavailable") }
+        catch (_: Exception) { call.reject("SMS tracking operation unavailable") }
     }
 
-    @PluginMethod
-    fun requestPermission(call: PluginCall) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS)
-            == PackageManager.PERMISSION_GRANTED
-        ) {
-            val ret = JSObject()
-            ret.put("status", "granted")
-            call.resolve(ret)
-            return
-        }
-        requestPermissionForAlias("sms", call, "onSmsPerm")
+    @PluginMethod fun status(call: PluginCall) = withOwner(call) {
+        call.resolve(SmsTrackingStore.status(context, it))
     }
-
-    @PermissionCallback
-    private fun onSmsPerm(call: PluginCall) {
-        val granted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.READ_SMS
-        ) == PackageManager.PERMISSION_GRANTED
-        val ret = JSObject()
-        ret.put("status", if (granted) "granted" else "denied")
-        call.resolve(ret)
+    @PluginMethod fun requestPermission(call: PluginCall) {
+        if (SmsTrackingStore.allowed(context)) permissionResult(call)
+        else requestPermissionForAlias("tracking", call, "permissionResult")
     }
-
-    @PluginMethod
-    fun read(call: PluginCall) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            call.reject("SMS permission not granted")
-            return
-        }
-
-        val max = call.getInt("max") ?: 50
-        val bodyContains = call.getString("bodyContains")
-
-        val messages = JSArray()
-        val uri: Uri = Telephony.Sms.Inbox.CONTENT_URI
-        val projection = arrayOf(
-            Telephony.Sms.BODY,
-            Telephony.Sms.ADDRESS,
-            Telephony.Sms.DATE
-        )
-        val sort = Telephony.Sms.DEFAULT_SORT_ORDER // date DESC
-
-        var cursor: Cursor? = null
-        try {
-            cursor = context.contentResolver.query(uri, projection, null, null, sort)
-            if (cursor != null) {
-                var count = 0
-                val bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY)
-                val addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
-                val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
-                while (cursor.moveToNext() && count < max) {
-                    val body = if (bodyIdx >= 0) cursor.getString(bodyIdx) ?: "" else ""
-                    if (!bodyContains.isNullOrEmpty() &&
-                        !body.contains(bodyContains, ignoreCase = true)
-                    ) {
-                        continue
-                    }
-                    val obj = JSObject()
-                    obj.put("body", body)
-                    obj.put("address", if (addrIdx >= 0) cursor.getString(addrIdx) else "")
-                    obj.put("date", if (dateIdx >= 0) cursor.getLong(dateIdx) else 0L)
-                    messages.put(obj)
-                    count++
-                }
-            }
-        } catch (e: Exception) {
-            call.reject("Failed to read SMS: ${e.message}", e)
-            return
-        } finally {
-            cursor?.close()
-        }
-
-        val ret = JSObject()
-        ret.put("messages", messages)
-        call.resolve(ret)
+    @PermissionCallback private fun permissionResult(call: PluginCall) {
+        call.resolve(JSObject().put("status", if (SmsTrackingStore.allowed(context)) "granted" else "denied"))
+    }
+    @PluginMethod fun enable(call: PluginCall) = withOwner(call) {
+        SmsTrackingStore.enable(context, it)
+        SmsScanWorker.schedule(context)
+        SmsScanWorker.now(context)
+        call.resolve()
+    }
+    @PluginMethod fun pause(call: PluginCall) = withOwner(call) {
+        if (SmsTrackingStore.pause(context, it)) SmsScanWorker.stop(context)
+        call.resolve()
+    }
+    @PluginMethod fun reconcile(call: PluginCall) = withOwner(call) {
+        if (SmsTrackingStore.status(context,it).optBoolean("enabled") && SmsTrackingStore.allowed(context)) SmsScanWorker.now(context)
+        call.resolve()
+    }
+    @PluginMethod fun rescan(call: PluginCall) = withOwner(call) {
+        val days = call.getInt("days") ?: 0
+        if (days != 0) SmsTrackingStore.resetRange(context, it, days)
+        SmsScanWorker.now(context, replace = days != 0)
+        call.resolve()
+    }
+    @PluginMethod fun pending(call: PluginCall) = withOwner(call) {
+        call.resolve(JSObject().put("messages", SmsTrackingStore.pending(context, it)))
+    }
+    @PluginMethod fun acknowledge(call: PluginCall) = withOwner(call) { owner ->
+        val array = call.getArray("ids") ?: return@withOwner call.reject("SMS event IDs required")
+        val ids = (0 until minOf(40, array.length())).mapNotNull { array.optString(it).takeIf { id -> id.matches(Regex("[0-9a-f]{64}")) } }
+        SmsTrackingStore.acknowledge(context, owner, ids)
+        call.resolve()
     }
 }

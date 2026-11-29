@@ -9,7 +9,8 @@
     "cap:android": "npx cap open android",
     "cap:ios": "npx cap open ios",
     "cap:add:android": "npx cap add android",
-    "cap:add:ios": "npx cap add ios"
+    "cap:add:ios": "npx cap add ios",
+    "android:prepare": "node ../scripts/prepare-android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",

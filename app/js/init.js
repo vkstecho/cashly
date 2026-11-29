@@ -7,6 +7,7 @@ if(fbOk){auth.onAuthStateChanged(function(user){
       loadCashlyProfile(user);
     }
     goApp();
+    resumeSmsTracking();
     handleShareTarget();
     handleQuickAction();
   }else{
@@ -22,7 +23,7 @@ document.addEventListener("visibilitychange",function(){
   if(document.hidden){backgroundSince=Date.now();return}
   if(backgroundSince&&Date.now()-backgroundSince>=60000)lockCashly();
   backgroundSince=0;
-  if(uid)cloudLoad();
+  if(uid){cloudLoad();resumeSmsTracking();}
   if(cV==="learn")loadCashlyBlogs();
 });
 
@@ -37,6 +38,11 @@ if(window.Capacitor?.getPlatform?.()==="android"&&nativeApp){
     else nativeApp.exitApp();
   }).catch(function(error){console.warn("Android Back handler unavailable",error.message)});
 }
+
+if(SmsBridge.isNative())setInterval(function(){
+  if(document.hidden||!smsOwner(uid))return;
+  drainSmsQueue(uid).catch(()=>{}).finally(function(){if(cV==="smsTracking")refreshSmsTracking();});
+},45000);
 
 // WEB SHARE TARGET + SMS Parser
 function parseBankSMSText(text){

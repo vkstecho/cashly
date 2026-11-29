@@ -51,13 +51,13 @@ a:hover{text-decoration:underline}
 
 <div class="container">
 
-<p class="last-updated">Last updated: April 9, 2026</p>
+<p class="last-updated">Last updated: November 28, 2026</p>
 
 <h2>1. Overview</h2>
 <p>Cashly ("we", "our", "the app") is a personal finance tracking application developed and operated by <strong>VKS Tech</strong>. This privacy policy explains how Cashly collects, uses, and protects your information.</p>
 
 <div class="highlight">
-<p>🔒 Cashly is designed with a privacy-first approach. Your financial data stays on your device. We do not upload, sell, or share your SMS data or transaction history with any third party.</p>
+<p>Cashly uses Firebase for sign-in and account synchronization. Android SMS text is processed on your device. Saved transaction details synchronize with your Cashly account.</p>
 </div>
 
 <h2>2. Information We Collect</h2>
@@ -68,39 +68,23 @@ a:hover{text-decoration:underline}
 <h3>2.2 SMS Messages (for Transaction Tracking)</h3>
 
 <div class="sms-box">
-<h4>⚠️ SMS Permission Disclosure (Google Play Requirement)</h4>
-<p>Cashly requests the <strong>READ_SMS</strong> and <strong>RECEIVE_SMS</strong> permissions to provide its core functionality: automatic expense and income tracking from bank transaction SMS messages.</p>
+<h4>Automatic SMS tracking on Android</h4>
+<p>Cashly asks for <strong>READ_SMS</strong> and <strong>RECEIVE_SMS</strong> after you enable automatic tracking. Cashly checks new messages and the inbox ranges you choose for financial alerts. Manual entry and paste are available without inbox permissions.</p>
 </div>
-
-<p><strong>What we read:</strong></p>
-<table>
-<tr><th>We Read</th><th>We Do NOT Read</th></tr>
-<tr><td>Bank transaction SMS (debit/credit alerts)</td><td>Personal messages from contacts</td></tr>
-<tr><td>UPI payment confirmations</td><td>OTP messages from other apps</td></tr>
-<tr><td>Credit card transaction alerts</td><td>Promotional/marketing SMS</td></tr>
-<tr><td>Wallet notifications (Paytm, PhonePe, etc.)</td><td>Social media notifications</td></tr>
-</table>
-
-<p><strong>How SMS data is processed:</strong></p>
 <ul>
-<li>SMS messages are filtered on-device to identify only bank/financial messages</li>
-<li>Transaction details (amount, merchant, date, account) are extracted on-device</li>
-<li>The parsed data is stored locally on your device only</li>
-<li>Raw SMS content is never stored, uploaded, or transmitted to any server</li>
-<li>SMS processing happens entirely on your phone — no cloud processing</li>
+<li>Cashly filters messages on your device. This includes screening for OTPs, failed payments and other messages unrelated to a posted transaction.</li>
+<li>Potential financial messages can wait in a private device queue while the app is closed or offline. Cashly clears the text from the queue after processing and retains an event identifier to recognize replays. The queue is excluded from Android backup and device transfer.</li>
+<li>Parsed items awaiting review stay on the device. Saved ledger entries may include an amount, date, merchant, account mapping or transaction reference and synchronize with your signed-in account via Firebase Firestore.</li>
+<li>Cashly does not transmit raw SMS through automatic tracking. To contact support, share a redacted example without account numbers, personal details or transaction references.</li>
 </ul>
 
-<div class="highlight">
-<p>✅ SMS data NEVER leaves your device. All parsing and storage happens locally. We have zero access to your messages.</p>
-</div>
-
 <h3>2.3 Financial Data (User-Created)</h3>
-<p>When you manually add transactions, budgets, splits, or recurring bills, this data is stored locally on your device using secure on-device storage. This data is not uploaded to any server.</p>
+<p>Transactions, budgets, splits and recurring bills are saved on the device and synchronized with your authenticated Cashly account.</p>
 
 <h3>2.4 Data We Do NOT Collect</h3>
 <ul>
-<li><span class="cross">✗</span> We do NOT collect your name, email, or address</li>
-<li><span class="cross">✗</span> We do NOT collect your bank account numbers or card numbers</li>
+<li><span class="cross">✗</span> Cashly uses your linked sign-in email and the profile name you provide. Cashly does not request your street address</li>
+<li><span class="cross">✗</span> Cashly uses masked account or card identifiers for mapping. Do not enter full card or bank account numbers</li>
 <li><span class="cross">✗</span> We do NOT collect your location data</li>
 <li><span class="cross">✗</span> We do NOT upload your SMS to any server</li>
 <li><span class="cross">✗</span> We do NOT track your browsing activity</li>
@@ -114,20 +98,20 @@ a:hover{text-decoration:underline}
 <tr><th>Data</th><th>Purpose</th><th>Stored Where</th></tr>
 <tr><td>Phone Number</td><td>Login authentication only</td><td>Firebase (Google servers)</td></tr>
 <tr><td>Bank SMS</td><td>Auto-detect transactions</td><td>On-device only (never uploaded)</td></tr>
-<tr><td>Transaction Data</td><td>Expense tracking, budgets, reports</td><td>On-device only</td></tr>
-<tr><td>Budget Settings</td><td>Budget tracking</td><td>On-device only</td></tr>
+<tr><td>Transaction Data</td><td>Expense tracking, budgets, reports</td><td>Device and Firebase Firestore</td></tr>
+<tr><td>Budget Settings</td><td>Budget tracking</td><td>Device and Firebase Firestore</td></tr>
 </table>
 
 <h2>4. Data Storage & Security</h2>
 
 <h3>4.1 On-Device Storage</h3>
-<p>All financial data (transactions, budgets, splits, recurring bills) is stored locally on your device using Android's secure application storage (AsyncStorage). This data is sandboxed — other apps cannot access it.</p>
+<p>Financial records are cached in app storage for offline use. Android also uses a private application database for the SMS queue.</p>
 
 <h3>4.2 Firebase Authentication</h3>
 <p>We use Google Firebase Authentication for phone number verification. Firebase stores your phone number on Google's secure servers solely for authentication purposes. Firebase's privacy policy applies: <a href="https://firebase.google.com/support/privacy" target="_blank">firebase.google.com/support/privacy</a></p>
 
-<h3>4.3 No Cloud Sync</h3>
-<p>Cashly does not sync your data to any cloud server. If you uninstall the app or clear app data, your transaction history will be permanently deleted from the device.</p>
+<h3>4.3 Account synchronization</h3>
+<p>Firebase Firestore stores synchronized ledger data. If you upload tax documents, Firebase Storage stores the selected files. Review sync status and download a backup before uninstalling or clearing app data. Pending device-only changes can be lost.</p>
 
 <h2>5. SMS Permission Justification</h2>
 
@@ -136,7 +120,7 @@ a:hover{text-decoration:underline}
 <h3>Why SMS permission is necessary:</h3>
 <ul>
 <li><strong>READ_SMS</strong> — To scan existing bank messages and import past transactions when the user first enables the feature</li>
-<li><strong>RECEIVE_SMS</strong> — To detect new bank transaction messages in real-time and automatically log them as they arrive</li>
+<li><strong>RECEIVE_SMS</strong> — To queue new transaction messages on the device for later processing</li>
 </ul>
 
 <h3>How we ensure responsible use:</h3>
@@ -155,7 +139,8 @@ a:hover{text-decoration:underline}
 
 <table>
 <tr><th>Service</th><th>Purpose</th><th>Data Shared</th></tr>
-<tr><td>Firebase Authentication (Google)</td><td>Phone number login</td><td>Phone number only</td></tr>
+<tr><td>Firebase Authentication (Google)</td><td>Sign-in</td><td>Linked phone or Google account identity</td></tr>
+<tr><td>Firebase Firestore and Storage (Google)</td><td>Account sync and document storage</td><td>Saved ledger details and files you upload</td></tr>
 </table>
 
 <p>We do not use any advertising SDKs, analytics tools, crash reporting services, or data brokers.</p>
@@ -163,7 +148,7 @@ a:hover{text-decoration:underline}
 <h2>7. Data Sharing</h2>
 
 <div class="highlight">
-<p>We do NOT sell, share, rent, or trade your personal information or financial data with any third party, under any circumstances.</p>
+<p>Cashly uses the service providers above to operate the app. Cashly does not sell or rent personal financial data.</p>
 </div>
 
 <p>Your data may only be disclosed if:</p>
@@ -192,7 +177,7 @@ a:hover{text-decoration:underline}
 <ul>
 <li><strong>On-device data:</strong> Retained until you delete it or uninstall the app</li>
 <li><strong>Firebase auth data:</strong> Retained until account deletion is requested</li>
-<li><strong>SMS data:</strong> Raw SMS content is never stored. Only parsed transaction details are kept on-device.</li>
+<li><strong>SMS data:</strong> Unprocessed candidate text stays in the device queue until processing. Parsed review items stay on the device. Synced ledger entries follow your Cashly account retention.</li>
 </ul>
 
 <h2>11. Changes to This Policy</h2>

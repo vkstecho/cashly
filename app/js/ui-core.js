@@ -26,7 +26,7 @@ function transactionQueryMatch(t){
   var query=sT.trim().toLocaleLowerCase();
   var tags=(Array.isArray(t.tags)?t.tags:[]).map(tag=>"#"+String(tag).toLocaleLowerCase());
   if(query.startsWith("#"))return tags.includes(query);
-  return [t.note||"",gC(t.category).l,...tags].join(" ").toLocaleLowerCase().includes(query);
+  return [t.merchant||"",t.note||"",t.description||"",gC(t.category).l,...tags].join(" ").toLocaleLowerCase().includes(query);
 }
 function scopedCategoryTransactions(){
   return D.transactions.filter(function(t){
@@ -43,7 +43,7 @@ function keepExpenseRange(){
   dateTo=localDateKey(new Date(now.getFullYear(),now.getMonth()+1,0));
 }
 function merchantName(t){
-  return String(t.note||gC(t.category).l).trim().split(" - ")[0].split(" @")[0].trim()||"Unknown";
+  return String(t.merchant||t.note||gC(t.category).l).trim().split(" - ")[0].split(" @")[0].trim()||"Unknown";
 }
 function filterByMerchant(index){
   var record=merchantTotals()[index];
@@ -157,8 +157,8 @@ function cashlyHeaderSearch(){
 function rC(keepScroll){
   rememberCalculatorDraft();
   cleanLearnPlayer();
-  var e=$("CT"),top=keepScroll?e.scrollTop:0;e.scrollTop=0;
-  var hideNav = (cV==="article"||cV==="learnSaved"||cV==="learnAlerts"||cV==="calculatorDetail"||cV==="itr"||cV==="reports"||cV==="weekly"||cV==="preferences"||cV==="security"||cV==="notificationPrefs"||cV==="recurring"||cV==="transactions"||cV==="budgets"||cV==="account"||cV==="splitdetail");
+  var e=$("CT"),top=keepScroll?e.scrollTop:0;e.scrollTop=0;e.dataset.view=cV;
+  var hideNav = (cV==="article"||cV==="learnSaved"||cV==="learnAlerts"||cV==="calculatorDetail"||cV==="itr"||cV==="reports"||cV==="weekly"||cV==="preferences"||cV==="security"||cV==="notificationPrefs"||cV==="recurring"||cV==="transactions"||cV==="budgets"||cV==="account"||cV==="splitdetail"||["profileEdit","accountsSources","themePrefs","currencyPrefs","backupPrefs","importData","smsTracking","aboutCashly"].includes(cV));
   var nv=$("NV"); if(nv) nv.style.display = hideNav ? "none" : "";
   $("AH").style.display=hideNav?"none":"";
   
@@ -172,6 +172,14 @@ function rC(keepScroll){
   else if(cV==="spends")e.innerHTML=rHome();
   else if(cV==="transactions")e.innerHTML=rTxns();
   else if(cV==="account")e.innerHTML=rAccount();
+  else if(cV==="aboutCashly")e.innerHTML=rAboutCashly();
+  else if(cV==="profileEdit")e.innerHTML=rProfileEditor();
+  else if(cV==="accountsSources")e.innerHTML=rAccountsSources();
+  else if(cV==="themePrefs")e.innerHTML=rThemePreferences();
+  else if(cV==="currencyPrefs")e.innerHTML=rCurrencyPreferences();
+  else if(cV==="backupPrefs")e.innerHTML=rBackupPreferences();
+  else if(cV==="importData"){e.innerHTML=rImportData();drawStatementPreview();}
+  else if(cV==="smsTracking"){e.innerHTML=rSmsTracking();refreshSmsTracking();}
   else if(cV==="splitdetail")e.innerHTML=rSplitDetail();
   else if(cV==="reports")e.innerHTML=v7Back("Trends by month","spends")+rReports();
   else if(cV==="budgets")e.innerHTML=v7Back("Budget planner","spends")+rBdg();
@@ -192,7 +200,7 @@ function tH(t,d){
   var arrow = isT ? "" : ii ? "+" : "−";
   var shownAmount=ii&&hideIncome()?"Hidden":arrow+fF(t.amount);
   var account=t.accountId&&getAccounts().find(function(item){return item.id===t.accountId}); // down-left for income, up-right for expense (Axio style)
-  var note=t.note||c.l,date=String(t.date||"");
+  var note=t.merchant||t.note||c.l,date=String(t.date||"");
   var detail=c.l+(account?' · '+account.name:'')+(t.excluded?' · Excluded':'');
   return '<button class="tr cashly-transaction-row" data-id="'+esc(t.id)+'" onclick="editT(this.dataset.id)">'+
     '<span class="ti" aria-hidden="true" style="background:'+c.c+'14">'+categoryIcon(isT?"transfer":c.id)+'</span>'+
@@ -238,8 +246,7 @@ function rHome(){
     ringSvg += '<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="#3863af" stroke-width="7" stroke-linecap="round" '+
       'stroke-dasharray="'+blueDash.toFixed(1)+' '+blueGap.toFixed(1)+'" transform="rotate(-90 70 70)"/>';
   }
-  ringSvg += '<text x="70" y="75" text-anchor="middle" fill="var(--text)" font-size="17" font-weight="700">'+fF(exp)+'</text>'+
-    '</svg>';
+  ringSvg += '</svg>';
 
   // Last month summary
   var lm=new Date(now.getFullYear(),now.getMonth()-1,1);
@@ -258,10 +265,9 @@ function rHome(){
   // === Axio-style Home Card ===
   h+='<div class="axio-home">';
   h+='<div class="axio-title">Spent in '+MOFULL[new Date().getMonth()]+'</div>';
-  h+='<button class="axio-ring-wrap" aria-label="View transactions" onclick="sV(\'transactions\')" style="cursor:pointer">'+ringSvg+'</button>';
-  var pctClass = overBudget ? "axio-pct over" : "axio-pct";
-  var pctIcon = "";
-  h+='<div style="text-align:center"><span class="'+pctClass+'">'+pctIcon+' '+(D.monthlyBudget>0?buPct.toFixed(0)+'%':'No budget set')+'</span></div>';
+  h+='<button class="axio-ring-wrap cashly-spend-ring" aria-label="View transactions" onclick="sV(\'transactions\')">'+ringSvg+
+    '<span class="spend-ring-label"><strong>'+fF(exp)+'</strong><small class="'+(overBudget?"over":"")+'">'+
+    (D.monthlyBudget>0?buPct.toFixed(0)+'% of budget':"No budget set")+'</small></span></button>';
   h+='<div class="axio-stats">';
   h+='<button class="axio-stat" onclick="homeNav(\'income\')" style="cursor:pointer"><div class="axio-stat-label">Income</div><div class="axio-stat-val">'+(hideIncome()?'Hidden':fF(inc))+'</div></button>';
   h+='<button class="axio-stat" onclick="sV(\'budgets\')" style="cursor:pointer"><div class="axio-stat-label">Budget</div><div class="axio-stat-val">'+fF(D.monthlyBudget||0)+'</div></button>';
@@ -623,7 +629,7 @@ function rWeekly(){
 }
 
 function preferenceRow(icon,title,detail,action){
-  return '<button class="preference-row" onclick="'+action+'"><span class="preference-icon">'+v7Icon(icon)+
+  return '<button class="preference-row" onclick="'+action+'"><span class="preference-icon tone-'+esc(icon)+'">'+v7Icon(icon)+
     '</span><span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span><span aria-hidden="true">›</span></button>';
 }
 function preferenceGroup(title,rows){
@@ -644,16 +650,19 @@ function rPreferences(){
       preferenceSwitch("Dark mode","Use the dark Cashly palette.",getTheme()==="dark","toggleTheme()"))+
     preferenceGroup("Money Manager",
       preferenceRow("wallet","Manage accounts","Cash, bank accounts, cards and wallets","openAccounts()")+
+      preferenceRow("sms","Account sources","Manage accounts and approved sender mappings","openAccounts()")+
       preferenceRow("split","Transfers","Record a transfer between two Cashly accounts","openTransferEntry()")+
       preferenceRow("clock","Manage reminders","View and add recurring bills","sV(\'recurring\')")+
       preferenceRow("chart","Spend categories","View categories and manage custom ones","openPreferenceCategories(\'e\')")+
       preferenceRow("wallet","Credit categories","View and manage income categories","openPreferenceCategories(\'i\')")+
       preferenceRow("book","Tags","Find transactions by a tag","openPreferenceTags()"))+
     preferenceGroup("Data and security",
-      preferenceRow("clock","Notifications and reminders","Browser permissions and reminder status","sV(\'notificationPrefs\')")+
-      preferenceRow("book","Backup","Download a JSON copy of your Cashly records","backupJSON()")+
-      preferenceRow("lock","Security","Local app lock and device PIN","sV(\'security\')")+
-      preferenceRow("search","Import bank SMS",window.SmsBridge?.isNative()?"Scan supported messages":"Paste bank messages to review transactions","openSMSImport()"));
+      preferenceRow("sms","Automatic SMS tracking","Manage Android permissions and detected transactions","sV('smsTracking')")+
+      preferenceRow("bell","Notifications and reminders","Browser permissions and reminder status","sV('notificationPrefs')")+
+      preferenceRow("archive","Backup","Download or restore a Cashly backup","sV('backupPrefs')")+
+      preferenceRow("document","Import data","Preview a statement or paste a bank message","sV('importData')")+
+      preferenceRow("lock","Security","Local app lock and tax credential","sV('security')")+
+      preferenceRow("wallet","Currency",CURRENCIES[getCurrency()].n,"sV('currencyPrefs')"));
 }
 function openTransferEntry(){
   oM("add");
@@ -678,6 +687,8 @@ function rSecurity(){
     preferenceRow("lock",pin?"Remove device PIN":"Set device PIN",pin?"Enter the current PIN to remove it.":"Require a PIN after sign-in and after one minute in the background.",
       pin?"disablePin()":"setupPin()")+
     (pin?preferenceRow("lock","Lock Cashly","Require the PIN now.","lockCashly()"):""))+
+    (isBiometricSupported()?preferenceGroup("Tax access",preferenceRow("lock",isBiometricEnabled()?"Remove tax device credential":"Set up tax device credential",
+      "Use the supported device credential inside Tax & Earnings.",isBiometricEnabled()?"disableBiometric()":"setupBiometric()")):"")+
     preferenceGroup("Screen privacy",preferenceSwitch("Hide income","Hide income amounts from Spends, Trends and transaction rows.",hideIncome(),"setHideIncome(this.checked)"))+
     '<p class="v7-sub">The device PIN locks the Cashly screen. Firebase handles account sign-in.</p>';
 }
@@ -880,11 +891,6 @@ function rReports(){
     h+='<div class="report-card"><div style="font-weight:700;font-size:14px;margin-bottom:12px">Your Tags</div><div>';
     allTags.slice(0,15).forEach(function(t){h+='<span class="tag" style="font-size:12px;padding:4px 12px;margin:3px">#'+esc(t)+'</span>'});
     h+='</div></div>';
-  }
-  
-  // Premium teaser
-  if(!isPremium()){
-    h+='<div class="report-card" style="background:linear-gradient(135deg,#FFD700,#FFA000);color:#000;cursor:pointer" onclick="showPremiumModal()"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:28px">\u{1F48E}</div><div style="flex:1"><div style="font-weight:700;font-size:14px">Get Premium</div><div style="font-size:11px;opacity:.8">Unlimited features for \u20B999/year</div></div><div style="font-size:18px">\u203A</div></div></div>';
   }
   
   return h+'</div>';
@@ -1220,38 +1226,38 @@ function rLegacySplitDetail(){
  return h;
 }
 function toggleSplitSettled(i){var s=D.splits.find(function(x){return x.id===activeSplitId});if(!s||!s.people||!s.people[i])return;s.people[i].settled=!s.people[i].settled;sv();rC()}
-function openAccounts(){
-  oM("settings");
-  document.getElementById("accSection")?.scrollIntoView({block:"start"});
-}
+function openAccounts(){sV("accountsSources")}
 function rAccount(){
- var name=ad&&ad.name||'Cashly user',ini=name.charAt(0).toUpperCase(),phone=ad&&/^\d{10}$/.test(ad.phone)?'+91 '+ad.phone:'No mobile number linked';
- var h=v7Back("Account",accountReturn);
- h+='<div class="cashly-profile"><div class="cashly-profile-avatar">'+accountAvatar(ini)+'</div><div><strong>'+esc(name)+'</strong><small>'+esc(phone)+'</small><small>'+(ad&&ad.email?esc(ad.email):'Cashly by VKS Tech')+'</small></div></div>';
- function link(icon,title,sub,action){if(!icon.startsWith("<svg"))icon=v7Icon(({"Edit profile":"user","Preferences":"lock","Weekly summary":"chart","Export statement":"book","Splits":"split"})[title]||"wallet");return '<button class="cashly-row cashly-link" onclick="'+action+'"><div class="cashly-row-icon">'+icon+'</div><div class="cashly-row-main"><strong>'+title+'</strong><small>'+sub+'</small></div><span>›</span></button>'}
- h+='<div class="cashly-section">My account</div>';
- h+=link('✎','Edit profile','Name, phone and profile photo','editProfile()');
- h+=link('🏦','Accounts & sources','Bank, cash, wallet and credit cards','openAccounts()');
- h+='<div class="cashly-section">Expense tracking</div>';
- h+=link('⚙','Preferences','Spending categories, security and notifications','sV(\'preferences\')');
- h+=link('📊','Weekly summary','Review spending by day','sV(\'weekly\')');
- h+=link('📄','Export statement','Create a PDF statement','oM(\'pdfrange\')');
- h+=link('💬','Import bank SMS','Add expenses from messages','openSMSImport()');
- h+=link(v7Icon('search'),'Report undetected SMS','Send the message format with personal details removed','location.href=\'support.html\'');
- h+=link('👥','Splits','Group expenses and settlements','sV(\'splits\')');
- h+='<div class="cashly-section">Financial tools</div>';
- h+=link(v7Icon('calculator'),'Tax & Earnings','ITR and lifetime earnings','sV(\'itr\')');
- h+=link(v7Icon('clock'),'Recurring bills','Manage reminders','sV(\'recurring\')');
- h+='<div class="cashly-section">General</div>';
- h+=link('🔒','Privacy and settings','PIN, backup, theme and data controls','oM(\'settings\')');
- h+=link('✉','Contact Cashly','Cashly@vkstech.com',"window.location.href='mailto:Cashly@vkstech.com'");
- h+=link(v7Icon('book'),'Blogs','Read Cashly articles','sV(\'learn\')');
- h+=link(v7Icon('lock'),'Privacy policy','','location.href=\'privacy.html\'');
- h+=link(v7Icon('book'),'Terms and conditions','','location.href=\'terms.html\'');
- h+=link(v7Icon('user'),'Delete account','','location.href=\'delete-account.html\'');
- h+=link(v7Icon('exit'),'Logout','','logout()');
- h+=link(v7Icon('split'),'Invite friends and family','Share the official Cashly app','shareApp()');
- h+=link(v7Icon('book'),'Help and FAQ','Support resources','location.href=\'support.html\'');
- h+=link('ⓘ','About Cashly','Made with care by VKS Tech','window.location.href=\'support.html\'');
- return h;
+  var user=auth?.currentUser,name=ad?.name||"Cashly user";
+  var phone=user?.phoneNumber||"No sign-in number linked";
+  return v7Back("Account",accountReturn)+
+    '<div class="cashly-profile"><div class="cashly-profile-avatar">'+accountAvatar(name.charAt(0).toUpperCase())+
+    '</div><div><strong>'+esc(name)+'</strong><small>'+esc(phone)+'</small><small>'+esc(user?.email||"No email linked")+'</small></div></div>'+
+    preferenceGroup("Profile",preferenceRow("user","Edit profile","Name, contact number and photo","editProfile()")+
+      preferenceRow("wallet","Accounts & sources","Manage accounts and transaction history","openAccounts()"))+
+    preferenceGroup("Expense tracking",
+      preferenceRow("settings","Preferences","Money manager, appearance and security","sV('preferences')")+
+      preferenceRow("chart","Weekly summary","Review daily spending","sV('weekly')")+
+      preferenceRow("document","Export statement","Create a PDF statement","oM('pdfrange')")+
+      preferenceRow("sms","Report undetected SMS","Share only a redacted message pattern","location.href='support.html'")+
+      preferenceRow("book","Help and FAQ","Cashly support resources","location.href='support.html'"))+
+    preferenceGroup("Financial tools",
+      preferenceRow("calculator","Tax & Earnings","ITR and lifetime earnings","sV('itr')")+
+      preferenceRow("clock","Bills & reminders","Recurring payments","sV('recurring')")+
+      preferenceRow("split","Splits","Group expenses and settlements","sV('splits')"))+
+    preferenceGroup("General",
+      preferenceRow("sun","Theme","Light and dark appearance","sV('themePrefs')")+
+      preferenceRow("user","Invite friends and family","Share Cashly","shareApp()")+
+      preferenceRow("book","Learn","Videos and articles","sV('learn')")+
+      preferenceRow("sms","Contact Cashly","Cashly@vkstech.com","location.href='mailto:Cashly@vkstech.com'")+
+      preferenceRow("lock","Privacy policy","","location.href='privacy.html'")+
+      preferenceRow("document","Terms and conditions","","location.href='terms.html'")+
+      preferenceRow("info","About Cashly","V8.2 · VKS Tech","sV('aboutCashly')")+
+      preferenceRow("exit","Logout","","logout()")+
+      preferenceRow("user","Delete account","Open verified account deletion instructions","location.href='delete-account.html'"));
+}
+function rAboutCashly(){
+  return v7Back("About Cashly","account")+
+    '<div class="cashly-summary"><strong>Cashly V8.2</strong><p>Personal finance by VKS Tech.</p></div>'+
+    preferenceGroup("Help",preferenceRow("book","Support","","location.href='support.html'"));
 }

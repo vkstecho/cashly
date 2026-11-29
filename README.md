@@ -20,8 +20,7 @@ The official YouTube channel is @cashlybyVKS. The website and Learn read the sam
 Firebase phone OTP (project `moneyflow-vkstech`). Only `+918929397949`.
 
 ## Deploy
-Static host (Firebase Hosting, Cloudflare Pages, Vercel, GitHub Pages).  
-Point domain root to this folder. App lives at `/app/`.
+The production domain uses Vercel connected to [vkstecho/cashly](https://github.com/vkstecho/cashly). The mobile web app lives at `/app/`. Follow the [V8.2 release checklist](CASHLY_V8_2_RELEASE_NOTES.md) before publishing.
 
 ## YouTube catalog release
 
