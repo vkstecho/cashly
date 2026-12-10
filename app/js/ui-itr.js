@@ -261,16 +261,17 @@ function rNameModal(){
     '<div class="ig"><label class="il">Your Name</label><input class="inp" id="nameInp" value="'+esc(mS.nameInput||"")+'" oninput="mS.nameInput=this.value" placeholder="Enter your name" autocomplete="name"></div>'+
     '<button class="sub" onclick="saveName()">Continue</button>';
 }
-function saveName(){
+async function saveName(){
+  const owner=uid;
   var n=(mS.nameInput||"").trim();
   if(!n){toast("Please enter your name");return}
   if(n.length>40)n=n.slice(0,40);
   if(!ad)ad={phone:lPh||"",name:n,"in":true};
   else{ad.name=n;ad["in"]=true}
   persistCashlyProfile();
+  if(!await cloudSync()||!syncOwner(owner))return;
   cM();rH();
-  cloudSync();
-  setTimeout(startOnboarding,300);
+  startOnboarding(owner);
 }
 
 function transactionAccountFields(){
@@ -284,53 +285,65 @@ function transactionAccountFields(){
     (mS.type==="transfer"?input("To account","toAccountId"):"");
 }
 function rAM(){
-  var isE=mS.type==="expense",cats=isE?eCats():iCats();
-  if(isE&&gC(mS.category).t!=="e")mS.category="food";
-  if(!isE&&gC(mS.category).t!=="i")mS.category="salary";
-  var cg="";cats.forEach(function(c){cg+='<button class="xcb'+(mS.category===c.id?" a":"")+'" style="--c:'+c.c+'" onclick="mS.category=\''+c.id+'\';rM()"><span>' + categoryIcon(c.id) + '</span><span class="xcl">'+esc(c.l)+'</span></button>'});
-  return'<div class="mh"><span class="xmt">'+(mS.editId?"Edit Transaction":"Add Transaction")+'</span><button class="xmc" onclick="cM()">×</button></div><div class="tgr"><button class="tgb" style="'+(isE?"background:#FFF0F0;color:#E53935;border-color:#FFCDD2":"")+'" onclick="mS.type=\'expense\';rM()">Expense</button><button class="tgb" style="'+(!isE?"background:#EDE7F6;color:#16A34A;border-color:#D1C4E9":"")+'" onclick="mS.type=\'income\';rM()">Income</button><button class="tgb" style="'+((mS.type==='transfer')?"background:#E3F2FD;color:#1565C0;border-color:#90CAF9":"")+'" onclick="mS.type=\'transfer\';rM()">&#8644; Transfer</button></div><div class="ig"><label class="il">Amount (₹)</label><input class="inp" type="number" value="'+mS.amount+'" oninput="mS.amount=this.value" placeholder="0" inputmode="decimal"></div>'+transactionAccountFields()+'<div class="ig"><label class="il">Category</label><div class="cg">'+cg+'</div></div><div class="ig"><label class="il">Note</label><input class="inp" value="'+esc(mS.note)+'" oninput="mS.note=this.value" placeholder="Description..."></div><div class="ig"><label class="il">Tags (optional)</label><div class="tag-input" id="tagBox">'+(mS.tags||[]).map(function(t,i){return'<span class="tag-pill">#'+esc(t)+'<button onclick="rmTag('+i+')">\u00D7</button></span>'}).join('')+'<input type="text" placeholder="Add tag..." onkeydown="addTagKey(event,this)"></div></div><div class="ig"><label class="il">Receipt Photo (optional)</label>'+(mS.receipt?'<div style="display:flex;align-items:center;gap:10px"><img src="'+esc(mS.receipt)+'" class="receipt-thumb" onclick="viewReceipt(this.src)"><button class="eb" onclick="mS.receipt=null;rM()">Remove</button></div>':'<button class="eb" onclick="addReceipt()" style="width:100%;padding:10px">\u{1F4F7} Add Receipt Photo</button>')+'</div><div class="ig"><label class="il">Date</label><input class="inp" type="date" max="'+tdy()+'" value="'+mS.date+'" oninput="mS.date=this.value"></div>'+(mS.type!=="transfer"?'<div class="ig"><label class="il">Count in '+(isE?"expenses":"income")+'</label><div onclick="mS.excluded=!mS.excluded;rM()" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1.5px solid '+(mS.excluded?"#FFCDD2":"#C8E6C9")+';border-radius:12px;cursor:pointer;background:'+(mS.excluded?"#FFF5F5":"#F1F8F1")+'"><span style="font-size:12.5px;color:#555">'+(mS.excluded?"Excluded - shown in history for detail only":"Counted in your totals")+'</span><span style="font-size:11px;font-weight:700;padding:5px 13px;border-radius:20px;background:'+(mS.excluded?"#E0E0E0;color:#888":"#2E7D32;color:#fff")+'">'+(mS.excluded?"OFF":"ON")+'</span></div></div>':'')+'<button class="sub" style="background:'+(mS.type==="transfer"?"linear-gradient(135deg,#1565C0,#0D47A1)":(isE?"linear-gradient(135deg,#E53935,#C62828)":"linear-gradient(135deg,#16A34A,#16A34A)"))+'" onclick="subA()">'+(mS.editId?"Save Changes":(mS.type==="transfer"?"Add Transfer":(isE?"Add Expense":"Add Income")))+'</button>'+(mS.editId?'<button onclick="dT(\''+mS.editId+'\')" style="width:100%;margin-top:10px;padding:13px;background:#fff;color:#E53935;border:1.5px solid #FFCDD2;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer">\uD83D\uDDD1\uFE0F Delete Transaction</button>':'')
+  const type=mS.type,transfer=type==="transfer",expense=type==="expense",cats=expense?eCats():iCats();
+  if(!transfer&&!cats.some(c=>c.id===mS.category))mS.category=expense?"food":"salary";
+  const types=["expense","income","transfer"].map(value=>'<button type="button" class="tgb" data-type="'+value+
+    '" aria-pressed="'+(value===type)+'" onclick="mS.type=this.dataset.type;rM()">'+value.charAt(0).toUpperCase()+value.slice(1)+'</button>').join("");
+  const categories=transfer?"":'<label class="ig">Category<select class="inp" onchange="mS.category=this.value">'+cats.map(c=>
+    '<option value="'+esc(c.id)+'" '+(c.id===mS.category?"selected":"")+'>'+esc(c.l)+'</option>').join("")+'</select></label>';
+  const tags=(mS.tags||[]).map((tag,index)=>'<span class="tag-pill">#'+esc(tag)+'<button aria-label="Remove tag" onclick="rmTag('+index+')">×</button></span>').join("");
+  return '<div class="mh"><span class="xmt">'+(mS.editId?"Edit Transaction":"Add Transaction")+'</span><button class="xmc" aria-label="Close" onclick="cM()">×</button></div>'+
+    '<div class="cashly-entry"><div class="tgr">'+types+'</div><div class="cashly-form-row">'+
+    '<label class="ig">Amount ('+esc(getCurrSym())+')<input class="inp" type="number" step="0.01" min="0.01" value="'+esc(mS.amount)+'" oninput="mS.amount=this.value" inputmode="decimal"></label>'+
+    '<label class="ig">Date<input class="inp" type="date" max="'+tdy()+'" value="'+esc(mS.date)+'" oninput="mS.date=this.value"></label></div>'+
+    '<label class="ig">Merchant<input class="inp" maxlength="120" value="'+esc(mS.merchant||"")+'" oninput="mS.merchant=this.value"></label>'+
+    transactionAccountFields()+categories+
+    '<details class="entry-options" '+(mS.more?"open":"")+' ontoggle="mS.more=this.open"><summary>Notes, tags and receipt</summary>'+
+    '<label class="ig">Note<input class="inp" maxlength="240" value="'+esc(mS.note)+'" oninput="mS.note=this.value"></label>'+
+    '<div class="tag-input">'+tags+'<input placeholder="Add tag" onkeydown="addTagKey(event,this)"></div>'+
+    '<div class="finance-actions">'+(mS.receipt?'<button class="cashly-action" onclick="viewReceipt(mS.receipt)">View receipt</button>'+
+      '<button class="cashly-action" onclick="mS.receipt=null;rM()">Remove receipt</button>':'<button class="cashly-action" onclick="addReceipt()">Attach receipt</button>')+'</div>'+
+    (transfer?"":'<label><input type="checkbox" '+(!mS.excluded?"checked":"")+' onchange="mS.excluded=!this.checked"> Count in totals</label>')+
+    (mS.editId?'<button class="cashly-action" onclick="dT(mS.editId)">Delete transaction</button>':"")+'</details></div>'+
+    '<div class="entry-footer"><button class="sub" onclick="subA()">'+(mS.editId?"Save Changes":transfer?"Add Transfer":expense?"Add Expense":"Add Income")+'</button></div>';
 }
 function addTagKey(e,inp){if(e.key!=="Enter"&&e.key!==",")return;e.preventDefault();var v=inp.value.trim().replace(/[#,\s]/g,"");if(!v)return;if(!mS.tags)mS.tags=[];if(mS.tags.indexOf(v)===-1)mS.tags.push(v);inp.value="";rM()}
 function rmTag(i){mS.tags.splice(i,1);rM()}
 function addReceipt(){var owner=uid;var current=mS;var inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.capture="environment";inp.onchange=function(e){var f=e.target.files[0];if(!f)return;if(f.size>1024*1024){toast("Image too large (max 1MB)");return}var r=new FileReader();r.onload=function(ev){if(uid!==owner||mS!==current)return;mS.receipt=ev.target.result;rM()};r.readAsDataURL(f)};inp.click()}
 function viewReceipt(src){var html='<div class="receipt-modal" onclick="this.remove()"><button class="close" onclick="this.parentElement.remove()">\u00D7</button><img src="'+esc(src)+'"></div>';var div=document.createElement("div");div.innerHTML=html;document.body.appendChild(div.firstChild)}
 
-function subA(){
-  var a=Number(mS.amount);
-  if(!Number.isFinite(a)||a<=0)return toast("Enter valid amount");
+async function subA(){
+  var paise=CashlySms.paise(mS.amount),a=paise/100;
+  if(!paise)return toast("Enter valid amount");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(mS.date)||mS.date>tdy())return toast("Enter a valid date through today.");
   if(mS.type==="transfer"&&(!mS.accountId||!mS.toAccountId||mS.accountId===mS.toAccountId))return toast("Choose two different accounts.");
   var accountId=mS.accountId||"",toAccountId=mS.type==="transfer"?mS.toAccountId:"";
-  if(mS.editId){
-    for(var i=0;i<D.transactions.length;i++){
-      if(D.transactions[i].id===mS.editId){
-        D.transactions[i].type=mS.type;
-        D.transactions[i].amount=a;
-        D.transactions[i].category=mS.category;
-        D.transactions[i].note=mS.note;
-        D.transactions[i].date=mS.date;
-        D.transactions[i].tags=mS.tags||[];
-        D.transactions[i].receipt=mS.receipt||null;
-        D.transactions[i].excluded=!!mS.excluded;
-        D.transactions[i].accountId=accountId;
-        D.transactions[i].toAccountId=toAccountId;
-        break;
-      }
-    }
-    D.transactions.sort(function(a,b){return(b.date||"").localeCompare(a.date||"")});
-    sv();toast("Updated!");cM();rC(true);return;
-  }
-  if(mS.transactionRef&&D.transactions.some(transaction=>transaction.transactionRef===mS.transactionRef)){
-    return toast("Check the matching reference in Transactions.");
-  }
-  D.transactions.unshift({id:genId(),...(mS.transactionRef?{transactionRef:mS.transactionRef}:{}),type:mS.type,amount:a,category:mS.category,note:mS.note,date:mS.date,createdAt:Date.now(),tags:mS.tags||[],receipt:mS.receipt||null,excluded:!!mS.excluded,accountId:accountId,toAccountId:toAccountId});
-  D.transactions.sort(function(a,b){return(b.date||"").localeCompare(a.date||"")});
-  sv();toast(mS.type==="income"?"Income added!":"Expense added!");cM();rC();
+  const entry=structuredClone(mS),button=$("ML")?.querySelector(".entry-footer .sub");
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  try{
+    const saved=await changeCashlyData(draft=>{
+      const transaction=entry.editId?draft.transactions.find(row=>row.id===entry.editId):null;
+      if(entry.editId&&!transaction)throw Error("This transaction no longer exists.");
+      if(!transaction&&entry.transactionRef&&draft.transactions.some(row=>row.transactionRef===entry.transactionRef))
+        throw Error("Check the matching reference in Transactions.");
+      const values={type:entry.type,amount:a,category:entry.category,note:entry.note,merchant:(entry.merchant||"").trim(),
+        date:entry.date,tags:entry.tags||[],receipt:entry.receipt||null,excluded:!!entry.excluded,accountId,toAccountId};
+      if(transaction)Object.assign(transaction,values);
+      else draft.transactions.unshift({id:genId(),createdAt:Date.now(),
+        ...(entry.transactionRef?{transactionRef:entry.transactionRef}:{}),...values});
+      draft.transactions.sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    });
+    if(!saved)return;
+    toast(entry.editId?"Updated!":entry.type==="income"?"Income added!":entry.type==="transfer"?"Transfer added!":"Expense added!");
+    if(button?.isConnected)cM();
+    rC(true);
+  }finally{if(button?.isConnected)button.disabled=false;}
 }
 
 function rSM(){var nh="";mS.names.forEach(function(n,i){nh+='<div class="pr"><input class="inp" value="'+esc(n)+'" oninput="mS.names['+i+']=this.value" placeholder="Person '+(i+1)+'">'+(mS.names.length>2?'<button class="dl" onclick="mS.names.splice('+i+',1);rM()">×</button>':'')+'</div>'});var vn=mS.names.filter(function(n){return n.trim()});var pp=mS.total&&vn.length>=2?fF(Number(mS.total)/vn.length):"";return'<div class="mh"><span class="xmt">Split Bill</span><button class="xmc" onclick="cM()">×</button></div><div class="ig"><label class="il">What for?</label><input class="inp" value="'+esc(mS.title)+'" oninput="mS.title=this.value" placeholder="Dinner, Trip..."></div><div class="ig"><label class="il">Total (₹)</label><input class="inp" type="number" value="'+mS.total+'" oninput="mS.total=this.value" placeholder="0" inputmode="numeric"></div><div class="ig"><label class="il">People</label>'+nh+'<button class="eb" style="margin-top:4px" onclick="mS.names.push(\'\');rM()">+ Add</button></div>'+(pp?'<div style="color:#888;font-size:12px;margin-bottom:12px;text-align:center">Each pays: '+pp+'</div>':'')+'<button class="sub" style="background:linear-gradient(135deg,#16A34A,#16A34A)" onclick="subSp()">Create Split</button>'}
-function subSp(){var t=Number(mS.total);if(!mS.title||!t||t<=0)return toast("Fill all fields");var p=mS.names.filter(function(n){return n.trim()}).map(function(n){return{name:n.trim()}});if(p.length<2)return toast("Need 2+ people");D.splits.unshift({id:genId(),title:mS.title,total:t,people:p,createdAt:Date.now()});sv();toast("Split added!");cM();rC()}
+async function subSp(){var t=Number(mS.total);if(!mS.title||!t||t<=0)return toast("Fill all fields");var p=mS.names.filter(function(n){return n.trim()}).map(function(n){return{name:n.trim()}});if(p.length<2)return toast("Need 2+ people");if(!await changeCashlyData(draft=>{draft.splits.unshift({id:genId(),title:mS.title,total:t,people:p,createdAt:Date.now()});}))return;toast("Split added!");cM();rC()}
 
 function rRM(){var opts="";eCats().forEach(function(c){opts+='<option value="'+c.id+'"'+(mS.category===c.id?" selected":"")+'>'+esc(c.l)+'</option>'});return'<div class="mh"><span class="xmt">Recurring Bill</span><button class="xmc" onclick="cM()">×</button></div><div class="ig"><label class="il">Bill Name</label><input class="inp" value="'+esc(mS.name)+'" oninput="mS.name=this.value" placeholder="Netflix, Rent..."></div><div class="ig"><label class="il">Amount (₹)</label><input class="inp" type="number" value="'+mS.amount+'" oninput="mS.amount=this.value" placeholder="0" inputmode="numeric"></div><div class="ig"><label class="il">Category</label><select class="inp" onchange="mS.category=this.value">'+opts+'</select></div><div style="display:flex;gap:10px"><div class="ig" style="flex:1"><label class="il">Frequency</label><select class="inp" onchange="mS.frequency=this.value"><option'+(mS.frequency==="Monthly"?" selected":"")+'>Monthly</option><option'+(mS.frequency==="Weekly"?" selected":"")+'>Weekly</option><option'+(mS.frequency==="Yearly"?" selected":"")+'>Yearly</option></select></div><div class="ig" style="flex:1"><label class="il">Day</label><input class="inp" type="number" min="1" max="31" value="'+mS.day+'" oninput="mS.day=this.value"></div></div><button class="sub" style="background:linear-gradient(135deg,#FF9800,#E65100)" onclick="subRc()">Add Bill</button>'}
-function subRc(){var a=Number(mS.amount);if(!mS.name||!a||a<=0)return toast("Fill all fields");D.recurring.unshift({id:genId(),name:mS.name,amount:a,category:mS.category,frequency:mS.frequency,dayOfMonth:Number(mS.day)||1});sv();toast("Bill added!");cM();rC()}
+async function subRc(){var a=Number(mS.amount);if(!mS.name||!a||a<=0)return toast("Fill all fields");if(!await changeCashlyData(draft=>{draft.recurring.unshift({id:genId(),name:mS.name,amount:a,category:mS.category,frequency:mS.frequency,dayOfMonth:Number(mS.day)||1});}))return;toast("Bill added!");cM();rC()}
 

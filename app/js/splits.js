@@ -86,9 +86,9 @@ function searchSplitGroups(query) {
   splitQuery = query;
   document.getElementById('splitGroupList').innerHTML = splitGroupRows();
 }
-function splitGroupRows() {
-  var query = splitQuery.trim().toLocaleLowerCase();
-  var rows = D.splits.map(function (group, index) {
+function splitGroupRows(groups) {
+  var query = groups ? "" : splitQuery.trim().toLocaleLowerCase();
+  var rows = (groups||D.splits).map(function (group, index) {
     var people = group.people || [];
     if (query && ![group.title].concat(people.map(function (member) { return member.name }))
       .some(function (value) { return String(value || '').toLocaleLowerCase().includes(query) })) return '';
@@ -182,11 +182,11 @@ function splitEditor(kind, index) {
   var form = dialog.querySelector('form');
   if (kind === 'expense') splitShareFields(form);
   dialog.addEventListener('close', function () { dialog.remove() }, { once: true });
-  form.addEventListener('submit', function (event) {
+  form.addEventListener('submit', async function (event) {
     event.preventDefault();
     try {
-      saveSplitEntry(kind, index, new FormData(form), group);
-      dialog.close();
+      const values=new FormData(form);
+      if(await cashlyFormSave(form,()=>saveSplitEntry(kind,index,values,group)))dialog.close();
     } catch (error) { form.querySelector('.ledger-error').textContent = error.message }
   });
   dialog.showModal();
@@ -197,7 +197,7 @@ function splitShareFields(form) {
     share.hidden = share.disabled = !input.checked || form.elements.method.value === 'equal';
   });
 }
-function saveSplitEntry(kind, index, form, group) {
+async function saveSplitEntry(kind, index, form, displayedGroup) {
   var title = (form.get('title') || '').trim();
   if (kind === 'group') {
     var names = form.get('members').split('\n').map(function (name) { return name.trim() }).filter(Boolean);
@@ -206,12 +206,15 @@ function saveSplitEntry(kind, index, form, group) {
     if (new Set(names.map(function (name) { return name.toLowerCase() })).size !== names.length) throw Error('Use a unique name for each member.');
     var created = { id: crypto.randomUUID(), title: title, ledgerVersion: 1, total: 0,
       people: names.map(function (name) { return { id:crypto.randomUUID(), name: name } }), expenses: [], settlements: [] };
-    D.splits.push(created);
-    sv();
+    if(!await changeCashlyData(draft=>{draft.splits.push(created);}))return false;
     openSplit(created.id);
-    return;
+    return true;
   }
-  if (group !== currentSplit()) throw Error('This group is no longer open.');
+  if (displayedGroup?.id !== currentSplit()?.id) throw Error('This group is no longer open.');
+  const saved=await changeCashlyData(draft=>{
+  const group=draft.splits.find(row=>row.id===displayedGroup?.id);
+  if(!group)throw Error('This group is no longer available.');
+  if(index!==undefined&&group.expenses[index]?.id!==displayedGroup.expenses[index]?.id)throw Error('This expense changed. Reopen it before saving.');
   var total = splitUnits(form.get('total'));
   if (!total) throw Error('Enter a positive amount with up to two decimal places.');
   var date=form.get('date');
@@ -234,16 +237,20 @@ function saveSplitEntry(kind, index, form, group) {
     if(!Number.isInteger(from)||!Number.isInteger(to)||!group.people[from]||!group.people[to]||from===to)throw Error('Choose two different people.');
     group.settlements.push({id:crypto.randomUUID(),from,to,total,date});
   }
-  sv();
-  rC();
+  });
+  if(saved)rC();
+  return saved;
 }
 function splitRemove(type, index) {
   var group = currentSplit();
   if (!group || !group[type][index]) return;
-  showConfirm(type === 'expenses' ? 'Delete expense?' : 'Undo settlement?', 'This updates the group balances.', function () {
-    group[type].splice(index, 1);
-    group.total = splitTotal(group) / 100;
-    sv();
-    rC();
+  showConfirm(type === 'expenses' ? 'Delete expense?' : 'Undo settlement?', 'This updates the group balances.', async function () {
+    const id=group[type][index].id;
+    if(await changeCashlyData(draft=>{
+      const current=draft.splits.find(row=>row.id===group.id);
+      if(!current)return false;
+      current[type]=current[type].filter(row=>row.id!==id);
+      current.total=splitTotal(current)/100;
+    }))rC();
   });
 }

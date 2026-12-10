@@ -132,30 +132,26 @@ function exportPDF(fromD,toD){
   }catch(e){toast("Error: "+(e.message||e))}},300);
 }
 
-// PDF IMPORT (Axio format)
-function backupJSON(){
-  var data={data:D,exported:new Date().toISOString(),user:ad?ad.name:"User",version:"5"};
-  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement("a");a.href=url;
-  a.download="Cashly_Backup_"+new Date().toISOString().slice(0,10)+".json";
-  a.click();URL.revokeObjectURL(url);
-  toast("Backup downloaded!");
-}
+function backupJSON(){return downloadStatementBackup();}
 function restoreJSON(){
   var owner=uid;
   var inp=document.createElement("input");inp.type="file";inp.accept=".json";
   inp.onchange=function(e){
     var f=e.target.files[0];if(!f)return;
+    if(f.size>32*1024*1024)return toast("Choose a Cashly backup smaller than 32 MB");
     var r=new FileReader();
-    r.onload=function(ev){
+    r.onload=async function(ev){
       try{
         if(!syncOwner(owner))return;
         var imp=JSON.parse(ev.target.result);
         validateCashlyData(imp.data);
+        if(imp.owner&&imp.owner!==owner)throw Error("This backup belongs to another account");
+        if(imp.version==="8.4"&&imp.digest!==await statementDigest(imp.data))throw Error("Backup integrity check failed");
+        if(!syncOwner(owner))return;
         if(!confirm("Replace all current data with backup? This cannot be undone."))return;
         localStorage.setItem(DK+"_recovery_"+crypto.randomUUID(),JSON.stringify(D));
-        D=imp.data;sv();toast("Restored "+D.transactions.length+" transactions!");cM();rC();
+        if(!await sv(imp.data))return;
+        toast("Restored "+D.transactions.length+" transactions. Check sync status.");cM();rC();
       }catch(err){toast("Error: "+err.message)}
     };
     r.readAsText(f);

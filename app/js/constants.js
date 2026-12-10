@@ -26,10 +26,10 @@ function iCats(){return CATS.filter(function(c){return c.t==="i"})}
 function eCats(){return CATS.filter(function(c){return c.t==="e"})}
 var CURRENCIES={INR:{s:"\u20B9",n:"Indian Rupee",code:"INR"},USD:{s:"$",n:"US Dollar",code:"USD"},EUR:{s:"\u20AC",n:"Euro",code:"EUR"},GBP:{s:"\u00A3",n:"Pound",code:"GBP"},AED:{s:"AED ",n:"UAE Dirham",code:"AED"},SGD:{s:"S$",n:"Singapore $",code:"SGD"}};
 function getCurrency(){return localStorage.getItem("mf_curr")||"INR"}
-function setCurrency(c){localStorage.setItem("mf_curr",c);toast("Currency: "+CURRENCIES[c].n);rH();rC();rM()}
+function setCurrency(c){if(!Object.hasOwn(CURRENCIES,c))return;try{localStorage.setItem("mf_curr",c);}catch(_){toast("Currency preference could not be saved.");return;}toast("Currency: "+CURRENCIES[c].n);rH();rC();rM()}
 function getCurrSym(){return CURRENCIES[getCurrency()].s}
 function fm(n){var s=getCurrSym();var a=Math.abs(n);return a>=1e5?s+(a/1e5).toFixed(1)+"L":a>=1e3?s+(a/1e3).toFixed(1)+"K":s+a.toLocaleString("en-IN")}
-function fF(n){return getCurrSym()+Math.abs(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:2})}
+function fF(n){return getCurrSym()+Math.abs(Number(n)||0).toLocaleString("en-IN",{minimumFractionDigits:Number(n)%1===0?0:2,maximumFractionDigits:2})}
 function financePaise(value){
  var amount=Number(value);
  var paise=Math.round(Math.abs(amount)*100);
