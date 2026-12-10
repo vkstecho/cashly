@@ -38,11 +38,12 @@ function svA(p,n){
 function clearCashlySession(){
   if(typeof clearStatementPreview==="function")clearStatementPreview();
   if(uid)SmsBridge.pause(uid).catch(()=>{});
+  if(typeof cachedScaledLedgers!=="undefined")cachedScaledLedgers.delete(uid);
   unlockedUid=null;itrUnlocked=false;uid=null;ad=null;D=emptyD();DK="mf_v5";
+  cashlyOpening=null;cashlyLedgerReady=false;
   syncConflict=null;syncSeenToken=null;showSyncStatus("local");
   closePinModal();
-  if(rcv){try{rcv.clear()}catch(error){}rcv=null;}
-  if($("rcc"))$("rcc").replaceChildren();
+  clearPhoneVerifier();
   document.querySelectorAll("[data-cashly-owned-dialog],.receipt-modal").forEach(element=>element.remove());
   document.querySelectorAll("dialog[open]").forEach(dialog=>dialog.close());
   document.getElementById("onbOv")?.remove();
@@ -70,7 +71,7 @@ function rL(){
   if(ad&&ad.phone&&lSt==="phone")lSt="returning";
   if(lSt==="phone"){
     c.innerHTML='<div style="font-size:17px;font-weight:700;margin-bottom:4px">Welcome!</div><div style="font-size:13px;color:#999;margin-bottom:20px">Enter your phone number to get started</div><div class="xpw"><span class="xpp">🇮🇳 +91</span><input class="xpi" id="PI" type="tel" maxlength="10" placeholder="Phone number" inputmode="numeric"></div><div id="LE" class="xerr" style="display:none"></div><button class="xbtn xbp" id="SB" onclick="sOTP()">Get OTP →</button><div style=\"display:flex;align-items:center;gap:10px;margin:18px 0 8px\"><div style=\"flex:1;height:1px;background:#eee\"></div><span style=\"color:#999;font-size:11px;font-weight:600\">OR</span><div style=\"flex:1;height:1px;background:#eee\"></div></div><button class=\"xbtn xbo\" id=\"GB\" onclick=\"signInGoogle()\" style=\"display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid #DCFCE7;background:#fff;color:#16A34A\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 48 48\"><path fill=\"#EA4335\" d=\"M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.8-6.8C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z\"/><path fill=\"#4285F4\" d=\"M47 24.5c0-1.6-.2-3.1-.4-4.5H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.1-10.4 7.1-17.7z\"/><path fill=\"#FBBC05\" d=\"M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z\"/><path fill=\"#34A853\" d=\"M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z\"/></svg>Sign in with Google</button>';
-    setTimeout(function(){var p=$("PI");if(p){p.focus();p.oninput=function(){this.value=this.value.replace(/[^0-9]/g,"")}}},100);mkRc();
+    setTimeout(function(){var p=$("PI");if(p){p.focus();p.oninput=function(){this.value=this.value.replace(/[^0-9]/g,"")}}},100);
   }else if(lSt==="otp"){
     var mk=lPh.slice(0,2)+"******"+lPh.slice(8);
     c.innerHTML='<div style="font-size:17px;font-weight:700;margin-bottom:4px">Verify OTP</div><div style="text-align:center;font-size:14px;color:#888;margin-bottom:4px">Sent to <strong>+91 '+mk+'</strong></div><div style="color:#16A34A;font-size:13px;cursor:pointer;text-align:center;font-weight:600;margin-bottom:12px" onclick="lSt=\'phone\';cRes=null;rL()">Change number</div><div class="xow" id="OW"></div><div id="OTT" class="xotm"></div><div id="OE" class="xerr" style="display:none"></div><button class="xbtn xbp" id="VB" onclick="vOTP()">Verify & Continue</button>';
@@ -161,7 +162,29 @@ function tryWebOTP(){
   });
 }
 
-function sOTP(){if(sending||!fbOk)return;var pi=$("PI");if(!pi)return;lPh=pi.value.trim();if(lPh.length!==10){shE("LE","Enter valid 10-digit number");return}sending=true;var btn=$("SB");btn.disabled=true;btn.innerHTML='<span class="xspn"></span> Sending...';hiE("LE");mkRc();auth.signInWithPhoneNumber("+91"+lPh,rcv).then(function(r){cRes=r;sending=false;lSt="otp";rL()}).catch(function(e){sending=false;btn.disabled=false;btn.innerHTML="Get OTP →";var m=e.code==="auth/too-many-requests"?"Too many attempts.":e.code==="auth/invalid-phone-number"?"Invalid number.":"Failed: "+(e.message||"");shE("LE",m);rcv=null;$("rcc").innerHTML="";mkRc()})}
+async function sOTP(){
+  if(sending||!fbOk||!$("PI"))return;
+  lPh=$("PI").value.trim();
+  if(!/^\d{10}$/.test(lPh)){shE("LE","Enter a valid 10-digit number");return;}
+  const phone=lPh,button=$("SB");
+  sending=true;button.disabled=true;button.textContent="Sending…";hiE("LE");
+  try{
+    const verifier=await mkRc();
+    const confirmation=await auth.signInWithPhoneNumber("+91"+phone,verifier);
+    if(lSt!=="phone"||auth.currentUser)return;
+    cRes=confirmation;lSt="otp";rL();sTm();
+  }catch(error){
+    clearPhoneVerifier();
+    const copy={"auth/too-many-requests":"Too many attempts. Try again later.",
+      "auth/invalid-phone-number":"Check the mobile number.",
+      "auth/network-request-failed":"Check your connection and try again.",
+      "auth/captcha-check-failed":"Phone verification failed. Try again."};
+    shE("LE",copy[error.code]||"Unable to send the OTP. Please try again.");
+  }finally{
+    sending=false;
+    if(button.isConnected){button.disabled=false;button.textContent="Get OTP →";}
+  }
+}
 function vOTP(){if(verifying||!cRes)return;var code="";for(var i=1;i<=6;i++){var b=$("O"+i);code+=b?b.value:""}if(code.length<6){shE("OE","Enter complete 6-digit OTP");return}verifying=true;var btn=$("VB");btn.disabled=true;btn.innerHTML='<span class="xspn"></span> Verifying...';hiE("OE");cRes.confirm(code).then(function(){if(window.cashlyOtpAbort)window.cashlyOtpAbort.abort();verifying=false;clearInterval(oInt);svA(lPh,ad&&ad.name?ad.name:"");goApp()}).catch(function(e){verifying=false;btn.disabled=false;btn.innerHTML="Verify & Continue";shE("OE",e.code==="auth/code-expired"?"OTP expired.":"Invalid OTP.");for(var i=1;i<=6;i++){var b=$("O"+i);if(b){b.value="";b.classList.add("err");setTimeout(function(b){b.classList.remove("err")},400,b)}}$("O1").focus()})}
 function sTm(){oTm=60;clearInterval(oInt);uTm();oInt=setInterval(function(){oTm--;uTm();if(oTm<=0)clearInterval(oInt)},1000)}
 function uTm(){var e=$("OTT");if(!e)return;e.innerHTML=oTm>0?"Resend in <b>"+oTm+"s</b>":"<b onclick='rsO()'>Resend OTP</b>"}
@@ -175,7 +198,7 @@ function hiE(id){var e=$(id);if(e)e.style.display="none"}
 function getAllTags(){var s={};D.transactions.forEach(function(t){if(t.tags&&t.tags.length)t.tags.forEach(function(tg){s[tg]=(s[tg]||0)+1})});return Object.keys(s).sort(function(a,b){return s[b]-s[a]})}
 
 // ACCOUNTS (Axio-style multi-account)
-function addAccount(){
+async function addAccount(){
   var name=prompt("Account name (e.g. HDFC, Paytm, Cash):");
   if(!name||!name.trim())return;
   ensureAccounts();
@@ -184,39 +207,30 @@ function addAccount(){
   type=type.toLowerCase().trim();
   if(!icons[type])type="bank";
   var colors={cash:"#2E7D32",bank:"#1565C0",credit:"#E65100",wallet:"#16A34A",savings:"#00897B",loan:"#C62828"};
-  D.accounts.push({id:genId(),name:name.trim().slice(0,24),type:type,balance:0,color:colors[type]||"#16A34A",icon:icons[type]});
-  sv();toast("Account added");rC();
+  if(!await changeCashlyData(draft=>{draft.accounts.push({id:genId(),name:name.trim().slice(0,24),type,balance:0,color:colors[type]||"#16A34A",icon:icons[type]});}))return;toast("Account added");rC();
 }
-function editAccount(id){
+async function editAccount(id){
   ensureAccounts();
   var a=null;for(var i=0;i<D.accounts.length;i++)if(D.accounts[i].id===id){a=D.accounts[i];break}
   if(!a)return;
   var bal=prompt("Update balance for "+a.name+" ("+getCurrSym()+"):",a.balance||0);
   if(bal===null)return;
-  a.balance=Number(bal)||0;
-  sv();toast("Balance updated");rC();
+  if(!await changeCashlyData(draft=>{const account=draft.accounts.find(row=>row.id===id);if(!account)return false;account.balance=Number(bal)||0;}))return;toast("Balance updated");rC();
 }
-function deleteAccount(id){
+async function deleteAccount(id){
   ensureAccounts();
   if(D.accounts.length<=1){toast("Keep at least one account");return}
   if(!confirm("Delete this account?"))return;
-  D.accounts=D.accounts.filter(function(a){return a.id!==id});
-  sv();toast("Account removed");rM();rC();
+  if(!await changeCashlyData(draft=>{if(draft.accounts.length<=1)return false;draft.accounts=draft.accounts.filter(row=>row.id!==id);}))return;toast("Account removed");rM();rC();
 }
 
 // ANALYTICS HELPERS
 function getMonthData(year,month){
   var key=year+"-"+String(month+1).padStart(2,"0");
   var txns=D.transactions.filter(function(t){return t.date&&t.date.indexOf(key)===0});
-  var inc=0,exp=0,catBreak=Object.create(null);
-  txns.forEach(function(t){
-    if(t.excluded)return;
-    var value=financePaise(t.amount);
-    if(t.type==="income")inc+=value;
-    else if(t.type==="expense"){exp+=value;catBreak[t.category]=(catBreak[t.category]||0)+value}
-  });
-  Object.keys(catBreak).forEach(function(key){catBreak[key]/=100});
-  return{txns:txns,inc:inc/100,exp:exp/100,cat:catBreak,nws:getNWS(txns)};
+  const summary=cashlyLedgerSummary(txns);
+  const category=Object.fromEntries(Object.entries(summary.categories).map(([id,paise])=>[id,paise/100]));
+  return {txns,inc:summary.income/100,exp:summary.expense/100,cat:category,nws:getNWS(txns)};
 }
 function getDayAvg(txns){
   if(!txns.length)return 0;
@@ -227,8 +241,15 @@ function getDayAvg(txns){
   return total/keys.length/100;
 }
 function getTopMerchants(txns,limit){
-  var m=Object.create(null);txns.forEach(function(t){if(t.type==="expense"&&!t.excluded&&t.note){var k=t.note.toLowerCase().slice(0,30);m[k]=(m[k]||0)+financePaise(t.amount)}});
-  return Object.keys(m).map(function(k){return{name:k,amt:m[k]/100}}).sort(function(a,b){return b.amt-a.amt}).slice(0,limit||5);
+  const groups=new Map();
+  for(const t of txns){
+    if(t.type!=="expense"||t.excluded)continue;
+    const label=displayMerchant(t);
+    if(!label)continue;
+    const key=CashlySms.merchantKey(label),row=groups.get(key)||{name:label,paise:0};
+    row.paise+=financePaise(t.amount);groups.set(key,row);
+  }
+  return [...groups.values()].sort((a,b)=>b.paise-a.paise).slice(0,limit||5).map(row=>({name:row.name,amt:row.paise/100}));
 }
 
 // PUSH NOTIFICATIONS
@@ -469,7 +490,14 @@ var onbSlides=[
   {i:"📊",t:"Need / Want / Savings",d:"Every expense is auto-tagged so you understand where your money really goes."},
   {i:"🔐",t:"Your Data, Your Control",d:"Enable fingerprint login, backup to cloud, and export PDF statements anytime."}
 ];
-function startOnboarding(){if(localStorage.getItem("mf_onboarded"))return;onbStep=0;showOnbStep()}
+function startOnboarding(owner=uid){
+  if(!syncOwner(owner)||syncStatus!=="synced"||D.transactions.length||$("AS").classList.contains("hidden")||
+    !$("OV").classList.contains("hidden")||document.querySelector("#onbOv, dialog[open], #CT form"))return;
+  const name=String(ad?.name||"").trim();
+  if(!name||name==="User"){oM("name");return;}
+  if(localStorage.getItem("mf_onboarded"))return;
+  onbStep=0;showOnbStep();
+}
 function showOnbStep(){
   var s=onbSlides[onbStep];
   var dots="";for(var i=0;i<onbSlides.length;i++)dots+='<div class="onb-dot'+(i===onbStep?" a":"")+'"></div>';
@@ -500,13 +528,13 @@ function shareApp(){
 }
 
 function editProfile(){sV("profileEdit")}
-function saveProfile(event){
+async function saveProfile(event){
   event.preventDefault();
   if(!syncOwner(uid))return;
   var fields=new FormData(event.target),name=String(fields.get("name")||"").trim(),phone=String(fields.get("phone")||"").trim();
   if(name.length<2||name.length>80||phone&&!/^\d{10}$/.test(phone)){toast("Check name and contact number");return;}
   ad.name=name;ad.phone=phone;
-  persistCashlyProfile();cloudSync();
+  persistCashlyProfile();if(!await cloudSync())return;
   toast("Profile updated");rH();goBackRoute("account");
 }
 
@@ -519,11 +547,11 @@ function uploadProfilePic(){
     var f=e.target.files[0];if(!f)return;
     if(f.size>2*1024*1024){toast("Image too large (max 2MB)");return}
     var r=new FileReader();
-    r.onload=function(ev){
+    r.onload=async function(ev){
       if(!syncOwner(owner))return;
       ad.pic=ev.target.result;
       persistCashlyProfile();
-      cloudSync();toast("Profile updated!");rH();if($("profilePhoto"))$("profilePhoto").innerHTML=accountAvatar(ad.name.charAt(0).toUpperCase());
+      if(!await cloudSync())return;toast("Profile updated!");rH();if($("profilePhoto"))$("profilePhoto").innerHTML=accountAvatar(ad.name.charAt(0).toUpperCase());
     };
     r.readAsDataURL(f);
   };
@@ -613,10 +641,10 @@ function confirmLinkOTP(){
   if(code.length!==6){toast("Enter the complete 6-digit OTP");return}
   if(!mS.linkConf){toast("Please request a new OTP");mS.linkStep="num";rM();return}
   var btn=$("lvBtn");if(btn){btn.disabled=true;btn.innerHTML='<span class="xspn"></span> Linking...'}
-  mS.linkConf.confirm(code).then(function(){
+  mS.linkConf.confirm(code).then(async function(){
     if(!syncOwner(owner))return;
-    if(ad){ad.phone=mS.linkPhoneFull;localStorage.setItem(AK,JSON.stringify(ad))}
-    cloudSync();
+    if(ad){ad.phone=mS.linkPhoneFull;persistCashlyProfile()}
+    if(!await cloudSync())return;
     cM();toast("\u2705 Mobile number linked!");rH();
     if(lrcv){try{lrcv.clear()}catch(_){}lrcv=null}
   }).catch(function(e){
@@ -644,20 +672,48 @@ function showConfirm(title,msg,onYes,yesLabel,danger){
   document.body.appendChild(wrap);
 }
 
-function signInGoogle(){if(!fbOk)return;var btn=document.getElementById("GB");if(btn)btn.disabled=true;var provider=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(provider).then(function(result){var user=result.user;var nm=user.displayName||"User";var ph=user.phoneNumber?user.phoneNumber.replace("+91",""):(user.email||"google");svA(ph,nm);goApp()}).catch(function(e){if(btn)btn.disabled=false;shE("LE","Google sign-in failed: "+(e.message||""))})}
-function checkRecurring(){
+async function signInGoogle(){
+  if(!fbOk)return;
+  const button=$("GB");
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  try{
+    const cap=window.Capacitor;
+    let result;
+    if(cap?.getPlatform?.()==="android"){
+      if(!cap.isPluginAvailable?.("CashlyGoogle"))throw Object.assign(Error(),{code:"NOT_CONFIGURED"});
+      const credential=await cap.Plugins.CashlyGoogle.signIn();
+      if(!credential?.customToken)throw Error();
+      result=await auth.signInWithCustomToken(credential.customToken);
+    }else result=await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    svA(result.user.phoneNumber||result.user.email||"",result.user.displayName||"User");
+    goApp();
+  }catch(error){
+    const messages={NOT_CONFIGURED:"Native Google sign-in needs owner setup. Use phone sign-in if it is already linked.",
+      ACCOUNT_NOT_LINKED:"This Google account is not linked to Cashly. Sign in with your existing method.",
+      CANCELLED:"Google sign-in cancelled."};
+    shE("LE",messages[error.code]||"Unable to sign in with Google. Please try again.");
+  }finally{if(button?.isConnected)button.disabled=false;}
+}
+async function checkRecurring(){
   if(!D.recurring||!D.recurring.length)return;
   var t=new Date();var today=tdy();
   var added=0;
-  D.recurring.forEach(function(r){
+  const saved=await changeCashlyData(draft=>{
+  draft.recurring.forEach(function(r){
+    if(r.reminderOnly)return;
     var lastAdded=r.lastAdded||"";
     var thisMonthKey=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0");
     // Only add if today >= due day this month, and we haven't added this month
     if(t.getDate()>=r.dayOfMonth&&!lastAdded.startsWith(thisMonthKey)){
       var dueDate=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(r.dayOfMonth).padStart(2,"0");
-      D.transactions.unshift({id:genId(),type:"expense",amount:r.amount,category:r.category,note:r.name+" (auto)",date:dueDate,createdAt:Date.now(),recurring:true});
+      const id="rec_"+r.id+"_"+dueDate;
+      if(!draft.transactions.some(row=>row.id===id))draft.transactions.unshift({id,type:"expense",amount:r.amount,category:r.category,note:r.name+" (auto)",date:dueDate,createdAt:Date.now(),recurring:true});
       r.lastAdded=today;added++;
     }
   });
-  if(added>0){D.transactions.sort(function(a,b){return(b.date||"").localeCompare(a.date||"")});sv();toast("Added "+added+" recurring bill(s)")}
+  if(!added)return false;
+  draft.transactions.sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  });
+  if(saved)toast("Added "+added+" recurring bill(s)");
 }

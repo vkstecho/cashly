@@ -76,7 +76,7 @@ function filterByCategory(id){
   txnTab="txns";
   rC();
 }
-var txnTab="txns"; // txns | cats | merch
+var txnTab="txns",txnPage=0,txnScopeKey=""; // txns | cats | merch
 function rN(){
   var icons = {learn:v7Icon("book"), spends:v7Icon("wallet"), splits:v7Icon("split"), calculators:v7Icon("calculator")};
   var h="";
@@ -90,17 +90,17 @@ function rN(){
 var viewStack=new Map(),viewKey=null,viewDepth=0;
 function captureCashlyRoute(){
   return {view:cV,scroll:$("CT").scrollTop,sT,cF,catFilter,groupFilter,dateFrom,dateTo,txnTab,txnAccount,txnMerchant,
-    txnIncludedOnly,txnTrendReview,trendOffset,trendFilter,weeklyOffset,weeklyDay,learnFilter,learnLanguage,learnQuery,learnPlaylist,learnItem,learnSavedQuery,splitQuery,activeSplitId,v7Selected,accountReturn};
+    txnIncludedOnly,txnTrendReview,trendOffset,trendFilter,weeklyOffset,weeklyDay,learnFilter,learnLanguage,learnQuery,learnPlaylist,learnItem,learnSavedQuery,splitQuery,activeSplitId,v7Selected,accountReturn,detailTransactionId,cashlyInfoPage,txnPage,txnScopeKey};
 }
 function applyCashlyRoute(state){
   ({view:cV,sT,cF,catFilter,groupFilter,dateFrom,dateTo,txnTab,txnAccount,txnMerchant,txnIncludedOnly,txnTrendReview,
-    trendOffset,trendFilter,weeklyOffset,weeklyDay,learnFilter,learnLanguage,learnQuery,learnPlaylist,learnItem,learnSavedQuery,splitQuery,activeSplitId,v7Selected,accountReturn}=state);
+    trendOffset,trendFilter,weeklyOffset,weeklyDay,learnFilter,learnLanguage,learnQuery,learnPlaylist,learnItem,learnSavedQuery,splitQuery,activeSplitId,v7Selected,accountReturn,detailTransactionId,cashlyInfoPage,txnPage,txnScopeKey}=state);
   rN();rC();
   $("CT").scrollTop=state.scroll;
 }
 function resetCashlyRoutes(){
   viewStack.clear();viewKey=null;viewDepth=0;
-  sT="";catFilter="all";groupFilter="all";dateFrom="";dateTo="";cF="all";txnTab="txns";txnAccount="all";txnMerchant="";txnIncludedOnly=false;txnTrendReview=null;
+  sT="";catFilter="all";groupFilter="all";dateFrom="";dateTo="";cF="all";txnTab="txns";txnAccount="all";txnMerchant="";txnIncludedOnly=false;txnTrendReview=null;txnPage=0;txnScopeKey="";
   trendOffset=0;trendFilter={account:"all",categories:[],income:true,months:6};weeklyOffset=0;weeklyDay=null;
   learnFilter="all";learnLanguage="all";learnQuery="";learnPlaylist="";learnSavedQuery="";learnItem=null;activeSplitId=null;splitQuery="";accountReturn="spends";v7Selected=0;
   history.replaceState(null,"");
@@ -116,7 +116,7 @@ function sV(v,prepare){
   if(v==="weekly"&&cV!==v){weeklyOffset=0;weeklyDay=null;}
   if(v==="transactions"&&cV!==v){
     sT="";cF="all";catFilter="all";groupFilter="all";dateFrom="";dateTo="";txnTab="txns";
-    txnAccount="all";txnMerchant="";txnIncludedOnly=false;txnTrendReview=null;
+    txnAccount="all";txnMerchant="";txnIncludedOnly=false;txnTrendReview=null;txnPage=0;txnScopeKey="";
   }
   cV=v;
   if(prepare)prepare();
@@ -158,7 +158,7 @@ function rC(keepScroll){
   rememberCalculatorDraft();
   cleanLearnPlayer();
   var e=$("CT"),top=keepScroll?e.scrollTop:0;e.scrollTop=0;e.dataset.view=cV;
-  var hideNav = (cV==="article"||cV==="learnSaved"||cV==="learnAlerts"||cV==="calculatorDetail"||cV==="itr"||cV==="reports"||cV==="weekly"||cV==="preferences"||cV==="security"||cV==="notificationPrefs"||cV==="recurring"||cV==="transactions"||cV==="budgets"||cV==="account"||cV==="splitdetail"||["profileEdit","accountsSources","themePrefs","currencyPrefs","backupPrefs","importData","smsTracking","aboutCashly"].includes(cV));
+  var hideNav = (cV==="article"||cV==="learnSaved"||cV==="learnAlerts"||cV==="calculatorDetail"||cV==="itr"||cV==="reports"||cV==="weekly"||cV==="preferences"||cV==="security"||cV==="notificationPrefs"||cV==="recurring"||cV==="transactions"||cV==="budgets"||cV==="account"||cV==="splitdetail"||["cashlyInfo","deleteAccount","transactionDetail","creditCards","cardDetail","smsReview","smsRescan","profileEdit","accountsSources","themePrefs","currencyPrefs","backupPrefs","importData","smsTracking","aboutCashly"].includes(cV));
   var nv=$("NV"); if(nv) nv.style.display = hideNav ? "none" : "";
   $("AH").style.display=hideNav?"none":"";
   
@@ -171,6 +171,13 @@ function rC(keepScroll){
   else if(cV==="home")e.innerHTML=rHome();
   else if(cV==="spends")e.innerHTML=rHome();
   else if(cV==="transactions")e.innerHTML=rTxns();
+  else if(cV==="transactionDetail")e.innerHTML=rTransactionDetail();
+  else if(cV==="cashlyInfo")e.innerHTML=rCashlyInfo();
+  else if(cV==="creditCards")e.innerHTML=v7Back("Credit cards","spends")+walletCards(true)+
+    '<button class="cashly-action" onclick="openWalletEditor()">Add card</button>';
+  else if(cV==="cardDetail")e.innerHTML=rCardDetail();
+  else if(cV==="smsReview"){e.innerHTML=rSmsReview();refreshSmsViews();}
+  else if(cV==="smsRescan"){e.innerHTML=rSmsRescan();refreshSmsViews();}
   else if(cV==="account")e.innerHTML=rAccount();
   else if(cV==="aboutCashly")e.innerHTML=rAboutCashly();
   else if(cV==="profileEdit")e.innerHTML=rProfileEditor();
@@ -185,6 +192,10 @@ function rC(keepScroll){
   else if(cV==="budgets")e.innerHTML=v7Back("Budget planner","spends")+rBdg();
   else if(cV==="itr")e.innerHTML=v7Back("Tax & Earnings","account")+rITR();
   else if(cV==="splits")e.innerHTML=rSpl();
+  else if(cV==="deleteAccount"){
+    // A sync refresh must leave the current owner’s confirmation and request status in place.
+    if(!e.querySelector("[data-cashly-delete-form]"))e.innerHTML=rDeleteCashlyAccount();
+  }
   else if(cV==="recurring")e.innerHTML=v7Back("Bills & dues","account")+rRec();
   else if(cV==="weekly")e.innerHTML=rWeekly();
   else if(cV==="preferences")e.innerHTML=rPreferences();
@@ -200,13 +211,13 @@ function tH(t,d){
   var arrow = isT ? "" : ii ? "+" : "−";
   var shownAmount=ii&&hideIncome()?"Hidden":arrow+fF(t.amount);
   var account=t.accountId&&getAccounts().find(function(item){return item.id===t.accountId}); // down-left for income, up-right for expense (Axio style)
-  var note=t.merchant||t.note||c.l,date=String(t.date||"");
-  var detail=c.l+(account?' · '+account.name:'')+(t.excluded?' · Excluded':'');
-  return '<button class="tr cashly-transaction-row" data-id="'+esc(t.id)+'" onclick="editT(this.dataset.id)">'+
+  var note=displayMerchant(t)||"Unknown merchant",date=String(t.date||"");
+  var detail=c.l+(account?' · '+account.name:'')+(t.excluded?' · Excluded':'')+' · '+transactionSource(t);
+  return '<button class="tr cashly-transaction-row" data-id="'+esc(t.id)+'" onclick="openTransactionDetails(this.dataset.id)">'+
     '<span class="ti" aria-hidden="true" style="background:'+c.c+'14">'+categoryIcon(isT?"transfer":c.id)+'</span>'+
     '<span class="tf"><strong class="tn">'+esc(note)+'</strong><small class="td">'+esc(detail)+'</small></span>'+
     '<span class="transaction-value"><strong class="xta" style="color:'+amtCol+'">'+shownAmount+'</strong>'+
-    '<small class="td">'+esc(date.slice(8))+' '+(MO[parseInt(date.slice(5,7),10)-1]||"")+'</small></span></button>';
+    '<small class="td">'+esc(date.slice(8))+' '+(MO[parseInt(date.slice(5,7),10)-1]||"")+(t.transactionTime?' · '+esc(t.transactionTime):'')+'</small></span></button>';
 }
 
 
@@ -248,18 +259,6 @@ function rHome(){
   }
   ringSvg += '</svg>';
 
-  // Last month summary
-  var lm=new Date(now.getFullYear(),now.getMonth()-1,1);
-  var lastMonth=getMonthData(lm.getFullYear(),lm.getMonth());
-  var lmInc=lastMonth.inc,lmExp=lastMonth.exp;
-
-  // Upcoming
-  var today=new Date(),dayOfMonth=today.getDate();
-  var upcoming=D.recurring.filter(function(r){
-    var d=Number(r.dayOfMonth)||1;
-    return d>=dayOfMonth&&d<=dayOfMonth+10;
-  }).sort(function(a,b){return (a.dayOfMonth||1)-(b.dayOfMonth||1)}).slice(0,3);
-
   var h='<div style="animation:fadeUp .35s ease">';
 
   // === Axio-style Home Card ===
@@ -289,21 +288,9 @@ function rHome(){
   }
   h+='<button class="v7-see" onclick="sV(\'transactions\')">All transactions ›</button></section>';
 
-  h+='<button class="axio-last" onclick="trendOffset=-1;sV(\'reports\')">'+
-    '<span class="axio-last-icon">'+v7Icon("chart")+'</span>'+
-    '<span class="cashly-row-main"><strong class="axio-last-title">'+fF(lmExp)+' spent'+(hideIncome()?'':' & '+fF(lmInc)+' earned')+'</strong>'+
-    '<small class="axio-last-sub">Review transactions in '+MO[lm.getMonth()]+'</small></span>'+
-    '<span aria-hidden="true">›</span></button>';
-
-  // Dues & Reminders
-  if(upcoming.length){
-    h+='<div class="sec"><div class="sh"><div class="st">Dues & Reminders</div><button class="xsa" onclick="sV(\'recurring\')">See all \u203A</button></div>';
-    upcoming.forEach(function(r){
-      var c=gC(r.category);
-      h+='<div class="upcom-row" onclick="sV(\'recurring\')" style="cursor:pointer"><div class="upcom-day"><b>'+(r.dayOfMonth||1)+'</b></div><div style="flex:1"><div style="font-size:13px;font-weight:600">'+esc(r.name)+'</div><div style="font-size:11px;color:var(--text-muted)">'+c.i+' '+esc(c.l)+'</div></div><div style="font-weight:700;color:#E65100">'+fF(r.amount)+'</div></div>';
-    });
-    h+='</div>';
-  }
+  h+='<section class="sec finance-section"><div class="sh"><h2 class="st">Dues & Reminders</h2>'+
+    '<button class="xsa" onclick="sV(\'recurring\')">View all</button></div>'+dueRows(true)+
+    '<button class="cashly-action" onclick="editBillReminder()">Add reminder</button></section>';
 
   // Top Categories (quick view)
   if(pie.length>0){
@@ -315,18 +302,22 @@ function rHome(){
     h+='</div></div>';
   }
 
-  // Accounts strip
-  h+='<div class="sec"><div class="sh"><div class="st">Accounts</div><button class="xsa" onclick="openAccounts()">Manage \u203A</button></div>';
-  h+='<div class="acc-strip">';
-  getAccounts().forEach(function(a){
-    h+='<div class="acc-card" onclick="editAccount(\''+a.id+'\')">'+bankLogoHtml(a.name,36)+'<div class="acc-name">'+esc(a.name)+'</div><div class="acc-bal">'+fF(a.balance||0)+'</div></div>';
-  });
-  h+='<div class="acc-card acc-add" onclick="addAccount()"><div style="font-size:22px">+</div><div style="font-size:11px;font-weight:600">Add</div></div>';
-  h+='</div></div>';
+  h+='<section class="sec finance-section"><div class="sh"><h2 class="st">Accounts</h2>'+
+    '<button class="xsa" onclick="openAccounts()">Manage ›</button></div>'+walletCards(false)+'</section>';
+  h+='<section class="sec finance-section"><div class="sh"><h2 class="st">Credit cards</h2>'+
+    '<button class="xsa" onclick="sV(\'creditCards\')">View all</button></div>'+walletCards(true)+'</section>';
+  h+='<section class="sec finance-section"><div class="sh"><h2 class="st">Splits preview</h2>'+
+    '<button class="xsa" onclick="sV(\'splits\')">Open Splits</button></div>'+
+    (D.splits.length?splitGroupRows(D.splits.slice(0,3)):'<p class="v7-sub">No groups yet.</p>')+'</section>';
+  var tags=getAllTags().slice(0,8);
+  if(tags.length)h+='<section class="sec finance-section"><div class="sh"><h2 class="st">Tags</h2></div><div class="finance-actions">'+
+    tags.map(tag=>'<button class="cashly-action" data-tag="'+esc(tag)+'" onclick="openTagTransactions(this.dataset.tag)">#'+esc(tag)+'</button>').join("")+'</div></section>';
 
   h+='</div>';
   return h;
 }
+
+function openTagTransactions(tag){sV("transactions",()=>{sT="#"+tag});}
 
 function rTxns(){
   // Axio-style top tabs: Transactions | Categories | Merchants
@@ -341,6 +332,7 @@ function rTxns(){
     h+='<div class="cashly-page-title"><span>'+esc(dateFrom||dateTo?(dateFrom||"Any start")+" to "+(dateTo||"today"):"This month")+
       '</span><button class="cashly-action" onclick="toggleFilters()">Filters</button></div>';
   }
+  if(cF==="income")h+=rCreditHistory();
   if(txnTab==="cats"){
     // Categories breakdown (Axio style)
     var mt=scopedCategoryTransactions();
@@ -416,7 +408,13 @@ function rTxns(){
     if(groupFilter!=="all"&&gC(t.category).g!==groupFilter)return false;
     return transactionQueryMatch(t);
   });
-  var gr=Object.create(null);fl.forEach(function(t){var d=t.date||"?";if(!gr[d])gr[d]=[];gr[d].push(t)});
+  const scopeKey=JSON.stringify([sT,cF,catFilter,groupFilter,dateFrom,dateTo,txnAccount,txnMerchant,txnIncludedOnly,txnTrendReview]);
+  if(scopeKey!==txnScopeKey){txnPage=0;txnScopeKey=scopeKey;}
+  const pageSize=60,morePages=Math.max(1,Math.ceil(fl.length/pageSize));
+  txnPage=Math.min(txnPage,morePages-1);
+  const start=txnPage*pageSize;
+  const visible=fl.length>pageSize?fl.slice().sort(compareCashlyTransactions).slice(start,start+pageSize):fl;
+  var gr=Object.create(null);visible.forEach(function(t){var d=t.date||"?";if(!gr[d])gr[d]=[];gr[d].push(t)});
   var ds=Object.keys(gr).sort(function(a,b){return b.localeCompare(a)});
 
   h += '<input class="xsi2" type="search" aria-label="Search transactions" placeholder="Search transactions" value="'+esc(sT)+'" oninput="searchTransactions(this.value)">';
@@ -428,6 +426,14 @@ function rTxns(){
   if(txnTrendReview)h+='<button class="cashly-action" onclick="txnTrendReview=null;rC()">Clear trend filters</button>';
   if(txnMerchant||txnIncludedOnly)h+='<button class="cashly-action" onclick="txnMerchant=\'\';txnIncludedOnly=false;rC()">'+esc(txnMerchant||"Counted expenses")+' ×</button>';
   h += '<div id="transactionResults">';
+  if(txnAccount!=="all"){
+    const totals=cashlyLedgerSummary(fl,txnAccount),account=getAccounts().find(item=>item.id===txnAccount);
+    const signed=paise=>(paise<0?"−":"")+fF(paise/100);
+    h+='<section class="wk-card"><h2 class="wk-card-title">'+esc(account?.name||"Account")+'</h2>'+
+      '<p>In '+(hideIncome()?"Hidden":fF(totals.income/100))+' · Out '+fF(totals.expense/100)+'</p>'+
+      '<p>Transfers in '+fF(totals.transferIn/100)+' · out '+fF(totals.transferOut/100)+'</p>'+
+      '<p>Net ledger movement '+(hideIncome()?"Hidden":signed(totals.net))+'</p></section>';
+  }
   if(!ds.length){
     h += '<div class="emp"><div class="empty-illust">🔍</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">No transactions match your filters</div><div class="eps">Try adjusting the date range or category filter above.</div></div>';
   } else {
@@ -436,7 +442,19 @@ function rTxns(){
       gr[d].forEach(function(t){h+=tH(t,true)});
     });
   }
+  if(morePages>1)h+='<nav class="finance-actions" aria-label="Transaction pages">'+
+    '<button class="cashly-action" onclick="changeTransactionPage(-1)" '+(txnPage?"":"disabled")+'>Previous</button>'+
+    '<span role="status">'+(start+1)+'–'+(start+visible.length)+' of '+fl.length.toLocaleString('en-IN')+'</span>'+
+    '<button class="cashly-action" onclick="changeTransactionPage(1)" '+(txnPage+1<morePages?"":"disabled")+'>Next</button></nav>';
   return h+'</div>';
+}
+function compareCashlyTransactions(a,b){
+  return String(b.date||"").localeCompare(String(a.date||""))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0)||
+    String(a.id).localeCompare(String(b.id));
+}
+function changeTransactionPage(offset){
+  txnPage=Math.max(0,txnPage+offset);rC();
+  document.querySelector("#transactionResults")?.scrollIntoView({block:"start"});
 }
 function searchTransactions(value){
   sT=value;
@@ -448,7 +466,7 @@ function editT(id){
   var t=null;for(var i=0;i<D.transactions.length;i++)if(D.transactions[i].id===id){t=D.transactions[i];break}
   if(!t)return;
   oM("add");
-  mS={type:t.type,category:t.category,amount:t.amount,note:t.note||"",date:t.date,editId:id,tags:t.tags||[],receipt:t.receipt||null,excluded:!!t.excluded,accountId:t.accountId||"",toAccountId:t.toAccountId||""};
+  mS={type:t.type,category:t.category,amount:t.amount,note:t.note||"",merchant:t.merchant||"",date:t.date,editId:id,tags:t.tags||[],receipt:t.receipt||null,excluded:!!t.excluded,accountId:t.accountId||"",toAccountId:t.toAccountId||""};
   rM();
 }
 function toggleFilters(){
@@ -484,7 +502,7 @@ function clearPendingTransactions(form){
   form.elements.from.value=form.elements.through.value="";
   form.elements.account.value=form.elements.category.value="all";
 }
-function dT(id){showConfirm("Delete transaction?","This action cannot be undone.",function(){D.transactions=D.transactions.filter(function(t){return t.id!==id});sv();toast("Transaction deleted");cM();rC(true)},"Delete")}
+function dT(id){showConfirm("Delete transaction?","This action cannot be undone.",async function(){if(!await changeCashlyData(draft=>{draft.transactions=draft.transactions.filter(t=>t.id!==id);}))return;toast("Transaction deleted");cM();rC(true)},"Delete")}
 
 function rBdg(){var now=new Date(),month=getMonthData(now.getFullYear(),now.getMonth()),ts=month.exp,cs=month.cat;
 var budget=Math.max(0,Number(D.monthlyBudget)||0),pc=budget>0?Math.max(0,Math.min(100,ts/budget*100)):0;var nws=month.nws;var ec=eCats();
@@ -506,12 +524,12 @@ function openBudgetEditor(id,current){
     '</h2><button type="button" class="cashly-action" onclick="this.closest(\'dialog\').close()">Cancel</button></div>'+
     '<label>Amount ('+esc(getCurrSym())+')<input type="number" name="amount" min="0" max="9999999999.99" step="0.01" required value="'+
     esc(Number(current)||0)+'"></label><button class="sub" type="submit">Save budget</button></form>';
-  dialog.querySelector("form").addEventListener("submit",function(event){
+  dialog.querySelector("form").addEventListener("submit",async function(event){
     event.preventDefault();
     var amount=Number(event.target.elements.amount.value);
-    if(id)D.budgets[id]=amount;
-    else D.monthlyBudget=amount;
-    sv();
+    if(!await cashlyFormSave(event.target,()=>changeCashlyData(draft=>{
+      if(id)(draft.budgets??={})[id]=amount;else draft.monthlyBudget=amount;
+    })))return;
     dialog.close();
     rC();
   });
@@ -520,8 +538,11 @@ function openBudgetEditor(id,current){
   dialog.showModal();
 }
 
-function rRec(){var h='<div class="sh"><div class="st" style="margin-bottom:0">Recurring Bills</div><button class="ab" onclick="oM(\'recurring\')">+ Add Bill</button></div>';if(!D.recurring.length)h+='<div class="emp"><div class="epi">🔄</div><div>No recurring bills</div></div>';else D.recurring.forEach(function(r){var c=gC(r.category);h+='<div class="xrc"><div style="display:flex;align-items:center;gap:12px"><div class="ti" style="background:'+c.c+'12">'+categoryIcon(c.id)+'</div><div style="flex:1"><div style="font-weight:600">'+esc(r.name)+'</div><div style="color:#aaa;font-size:12px">'+r.frequency+' - Day '+r.dayOfMonth+'</div></div><div style="font-weight:700;font-size:15px;color:#E64A19">'+fF(r.amount)+'</div><button class="dl" onclick="dR(\''+r.id+'\')">×</button></div></div>'});return h}
-function dR(id){D.recurring=D.recurring.filter(function(r){return r.id!==id});sv();toast("Deleted");rC()}
+function rRec(){
+  return '<section class="wk-card"><div class="ledger-heading"><h2>Dues & reminders</h2>'+
+    '<button class="cashly-action" onclick="editBillReminder()">Add reminder</button></div>'+dueRows(false)+'</section>';
+}
+async function dR(id){if(!await changeCashlyData(draft=>{draft.recurring=draft.recurring.filter(r=>r.id!==id);}))return;toast("Deleted");rC()}
 
 
 function getWeekRange(offset){
@@ -570,7 +591,7 @@ function rWeekly(){
     });
   }
   function totalPaise(transactions){
-    return transactions.reduce(function(sum,t){return sum+financePaise(t.amount)},0);
+    return cashlyLedgerSummary(transactions).expense;
   }
   var expenses=expensesForWeek(range),total=totalPaise(expenses),previousTotal=totalPaise(expensesForWeek(previous));
   var days=Array.from({length:7},function(_,index){
@@ -597,7 +618,7 @@ function rWeekly(){
     h+='<button class="week-day" data-day="'+index+'" aria-pressed="'+(weeklyDay===index)+'" aria-label="'+
       fmtDay(day.date)+', '+fmtShortDate(day.date)+', '+amount+'" onclick="selectSummaryDay('+index+')"'+(future?' disabled':'')+'>'+
       '<span class="week-day-track"><span style="height:'+Math.round(day.amount/maxDay*100)+'%"></span></span>'+
-      '<span>'+fmtDay(day.date)+'</span></button>';
+      '<span>'+fmtDay(day.date)+'</span><small>'+amount+'</small></button>';
   });
   h+='</section><div class="week-day-summary" aria-live="polite">'+
     '<div><strong>'+(selected?fmtDay(selected.date)+', '+fmtShortDate(selected.date):'All days')+'</strong>'+
@@ -625,6 +646,15 @@ function rWeekly(){
     });
     h+='</section>';
   }
+  var uncategorized=scoped.filter(t=>!t.category||t.category==="other");
+  var merchants=new Map();
+  scoped.filter(t=>t.merchant).forEach(t=>merchants.set(t.merchant,(merchants.get(t.merchant)||0)+1));
+  var favorite=[...merchants].sort((a,b)=>b[1]-a[1])[0];
+  h+='<section class="wk-card"><h2 class="wk-card-title">Uncategorized spends</h2>'+
+    (uncategorized.length?uncategorized.slice(0,4).map(tH).join(""):'<p class="v7-sub">No uncategorized spends.</p>')+'</section>'+
+    '<section class="wk-card"><h2 class="wk-card-title">Frequent merchant</h2>'+
+    (favorite?'<p>'+esc(favorite[0])+' · '+favorite[1]+' records</p>':'<p class="v7-sub">No named merchants for this period.</p>')+'</section>'+
+    '<section class="wk-card"><h2 class="wk-card-title">Previous week</h2><p>'+fF(previousTotal/100)+' spent</p></section>';
   return h;
 }
 
@@ -642,7 +672,7 @@ function preferenceSwitch(title,detail,checked,handler){
 }
 function cashlyPreferenceKey(key){return uid?key+"_"+uid:key}
 function getLaunchView(){return localStorage.getItem(cashlyPreferenceKey("cashly_launch")) === "learn" ? "learn" : "spends"}
-function setLaunchView(spends){localStorage.setItem(cashlyPreferenceKey("cashly_launch"),spends?"spends":"learn")}
+function setLaunchView(spends){try{localStorage.setItem(cashlyPreferenceKey("cashly_launch"),spends?"spends":"learn");}catch(_){toast("Launch preference could not be saved.");rC(true);}}
 function rPreferences(){
   return v7Back("Preferences","account")+
     preferenceGroup("Startup and appearance",
@@ -657,7 +687,8 @@ function rPreferences(){
       preferenceRow("wallet","Credit categories","View and manage income categories","openPreferenceCategories(\'i\')")+
       preferenceRow("book","Tags","Find transactions by a tag","openPreferenceTags()"))+
     preferenceGroup("Data and security",
-      preferenceRow("sms","Automatic SMS tracking","Manage Android permissions and detected transactions","sV('smsTracking')")+
+      preferenceRow("sms","Automatic SMS tracking","","sV('smsTracking')")+
+      preferenceRow("sms","Rescan SMS inbox","","sV('smsRescan')")+
       preferenceRow("bell","Notifications and reminders","Browser permissions and reminder status","sV('notificationPrefs')")+
       preferenceRow("archive","Backup","Download or restore a Cashly backup","sV('backupPrefs')")+
       preferenceRow("document","Import data","Preview a statement or paste a bank message","sV('importData')")+
@@ -679,7 +710,7 @@ function rNotificationPreferences(){
     preferenceGroup("Recurring bills",preferenceRow("clock","Manage reminders","View and add bill reminders","sV(\'recurring\')"));
 }
 function hideIncome(){return localStorage.getItem(cashlyPreferenceKey("cashly_hide_income"))==="1"}
-function setHideIncome(hidden){localStorage.setItem(cashlyPreferenceKey("cashly_hide_income"),hidden?"1":"0")}
+function setHideIncome(hidden){try{localStorage.setItem(cashlyPreferenceKey("cashly_hide_income"),hidden?"1":"0");}catch(_){toast("Income privacy preference could not be saved.");rC(true);}}
 function showTrendIncome(){return trendFilter.income&&!hideIncome()}
 function rSecurity(){
   var pin=isPinSet();
@@ -744,14 +775,15 @@ function openPreferenceTags(){
 var trendOffset=0;
 var trendFilter={account:"all",categories:[],income:true,months:6};
 function matchesTrend(t,filter){
-  return !t.excluded && (filter.account==="all"||t.accountId===filter.account) &&
-    (t.type==="income" ? filter.income : t.type==="expense"&&(!filter.categories.length||filter.categories.includes(t.category)));
+  return !t.excluded&&(!filter.from||t.date>=filter.from)&&(!filter.to||t.date<=filter.to)&&
+    (!filter.tag||(t.tags||[]).includes(filter.tag))&&(!filter.atm||t.financialKind==="cash-withdrawal") && (filter.account==="all"||t.accountId===filter.account) &&
+    (t.type==="income" ? filter.income&&(!filter.credit?.length||filter.credit.includes(t.category)) : t.type==="expense"&&(!filter.categories.length||filter.categories.includes(t.category)));
 }
 function trendMonth(year,month){
   var result=getMonthData(year,month);
   var visible=result.txns.filter(function(t){return matchesTrend(t,trendFilter)&&(!hideIncome()||t.type!=="income")});
-  var sum=function(type){return visible.reduce(function(total,t){return total+(t.type===type?financePaise(t.amount):0)},0)/100};
-  return {txns:visible,exp:sum("expense"),inc:sum("income"),nws:getNWS(visible)};
+  const totals=cashlyLedgerSummary(visible);
+  return {txns:visible,exp:totals.expense/100,inc:totals.income/100,nws:getNWS(visible)};
 }
 function openTrendFilters(){
   var dialog=document.createElement("dialog");
@@ -762,6 +794,12 @@ function openTrendFilters(){
     '<label>Account<select name="account"><option value="all">All accounts</option>'+
     getAccounts().map(function(account){return '<option value="'+esc(account.id)+'"'+(trendFilter.account===account.id?' selected':'')+'>'+esc(account.name)+'</option>'}).join("")+
     '</select></label><label><span><input name="income" type="checkbox" '+(trendFilter.income?'checked':'')+'> Include income</span></label>'+
+    '<div class="cashly-form-row"><label>From<input type="date" name="from" value="'+esc(trendFilter.from||"")+'"></label>'+
+    '<label>Through<input type="date" name="to" value="'+esc(trendFilter.to||"")+'"></label></div>'+
+    '<label>Tag<select name="tag"><option value="">All tags</option>'+getAllTags().map(tag=>'<option '+(trendFilter.tag===tag?"selected":"")+'>'+esc(tag)+'</option>').join("")+'</select></label>'+
+    '<label><span><input type="checkbox" name="atm" '+(trendFilter.atm?"checked":"")+'> ATM cash withdrawals</span></label>'+
+    '<fieldset><legend>Credit categories</legend>'+iCats().map(c=>'<label class="trend-category"><input type="checkbox" name="credit" value="'+esc(c.id)+'" '+
+      (trendFilter.credit?.includes(c.id)?"checked":"")+'><span>'+esc(c.l)+'</span></label>').join("")+'</fieldset>'+
     '<fieldset><legend>Expense categories</legend>'+eCats().map(function(category){
       return '<label class="trend-category"><input type="checkbox" name="category" value="'+esc(category.id)+'" '+
         (trendFilter.categories.includes(category.id)?'checked':'')+'><span>'+categoryIcon(category.id)+' '+esc(category.l)+'</span></label>';
@@ -770,7 +808,10 @@ function openTrendFilters(){
   dialog.querySelector("form").addEventListener("submit",function(event){
     event.preventDefault();
     var pending=new FormData(event.target);
-    trendFilter={account:pending.get("account"),categories:pending.getAll("category"),income:pending.has("income"),months:Number(pending.get("months"))};
+    if(pending.get("from")&&pending.get("to")&&pending.get("from")>pending.get("to")){toast("Choose a valid date range.");return;}
+    trendFilter={account:pending.get("account"),categories:pending.getAll("category"),credit:pending.getAll("credit"),
+      income:pending.has("income"),months:Number(pending.get("months")),from:pending.get("from"),to:pending.get("to"),
+      tag:pending.get("tag"),atm:pending.has("atm")};
     trendOffset=Math.max(1-trendFilter.months,trendOffset);
     dialog.close();
     rC();
@@ -783,7 +824,8 @@ function clearPendingTrends(form){
   form.elements.months.value="6";
   form.elements.account.value="all";
   form.elements.income.checked=true;
-  form.querySelectorAll('[name="category"]').forEach(function(input){input.checked=false});
+  [form.elements.from,form.elements.to,form.elements.tag].forEach(input=>input.value="");
+  form.querySelectorAll('[name="category"],[name="credit"],[name="atm"]').forEach(function(input){input.checked=false});
 }
 function reviewTrendMonth(){
   var today=new Date(),start=new Date(today.getFullYear(),today.getMonth()+trendOffset,1);
@@ -915,20 +957,20 @@ function ownItrPath(path,owner){
 function uploadITRFile(){
   var owner=uid,inp=document.createElement("input");
   inp.type="file";inp.accept=".xlsx,.xls";
-  inp.onchange=function(event){
+  inp.onchange=async function(event){
     var file=event.target.files[0];
     if(!file||!syncOwner(owner))return;
     if(file.size>5*1024*1024){toast("File too large (max 5MB)");return;}
     if(!/\.xlsx?$/i.test(file.name))return toast("Choose an Excel spreadsheet");
-    parseITRFile(file);
-    D.itrFile={fileName:file.name,uploadedAt:Date.now(),localOnly:true};
-    sv();
+    if(!await parseITRFile(file,draft=>{draft.itrFile={fileName:file.name,uploadedAt:Date.now(),localOnly:true};}))return;
     if(!storage)return;
     var path="users/"+owner+"/itr/"+crypto.randomUUID()+file.name.match(/\.xlsx?$/i)[0];
-    storage.ref(path).put(file).then(function(){
+    storage.ref(path).put(file).then(async function(){
       if(!syncOwner(owner)||D.itrFile?.fileName!==file.name)return;
-      D.itrFile={uploadedAt:Date.now(),fileName:file.name,path:path};
-      sv();rC(true);
+      if(await changeCashlyData(draft=>{
+        if(draft.itrFile?.fileName!==file.name)return false;
+        draft.itrFile={uploadedAt:Date.now(),fileName:file.name,path};
+      }))rC(true);
     }).catch(function(){if(syncOwner(owner))toast("Data parsed. Cloud backup unavailable.");});
   };
   inp.click();
@@ -960,19 +1002,16 @@ async function deleteITRFile(){
     }
   }
   if(!syncOwner(owner))return;
-  D.itrFile=null;D.itrData={fyData:{},earnings:[],cashback:[],locked:true};
-  sv();toast("Deleted");rC();
+  if(!await changeCashlyData(draft=>{draft.itrFile=null;draft.itrData={fyData:{},earnings:[],cashback:[],locked:true};}))return;toast("Deleted");rC();
 }
 
 // ===== EXCEL PARSER =====
-function parseITRFile(file){
+async function parseITRFile(file,edit=()=>{}){
   var owner=uid;
   if(!window.XLSX){toast("Excel library not loaded");return}
-  var reader=new FileReader();
-  reader.onload=function(e){
-    if(!syncOwner(owner))return;
-    try{
-      var data=new Uint8Array(e.target.result);
+  try{
+      var data=new Uint8Array(await file.arrayBuffer());
+      if(!syncOwner(owner))return false;
       var wb=XLSX.read(data,{type:"array"});
       var parsed={fyData:{},earnings:[],cashback:[],locked:true};
       
@@ -992,17 +1031,14 @@ function parseITRFile(file){
         }
       });
       
-      D.itrData=parsed;
-      sv();
+      if(!await changeCashlyData(draft=>{draft.itrData=parsed;edit(draft);}))return false;
       toast("Parsed "+Object.keys(parsed.fyData).length+" FYs, "+parsed.earnings.length+" years, "+parsed.cashback.length+" months");
       rC();
+      return true;
     }catch(err){
-      toast("Parse error: "+err.message);
-      console.error(err);
+      if(syncOwner(owner))toast("Parse error: "+err.message);
+      return false;
     }
-  };
-  if(file instanceof Blob)reader.readAsArrayBuffer(file);
-  else reader.readAsArrayBuffer(file);
 }
 
 // Parse FY sheet (Fin. Year 2024-25 style)
@@ -1225,7 +1261,7 @@ function rLegacySplitDetail(){
  h+='<div class="cashly-summary" style="margin-top:16px"><div class="cashly-caption">Settlement progress</div><div class="cashly-large">'+settled+' / '+n+'</div><div class="cashly-caption">Mark paid only after confirming payment outside Cashly. No money is transferred here.</div></div>';
  return h;
 }
-function toggleSplitSettled(i){var s=D.splits.find(function(x){return x.id===activeSplitId});if(!s||!s.people||!s.people[i])return;s.people[i].settled=!s.people[i].settled;sv();rC()}
+async function toggleSplitSettled(i){const id=activeSplitId;if(await changeCashlyData(draft=>{const person=draft.splits.find(row=>row.id===id)?.people?.[i];if(!person)return false;person.settled=!person.settled;}))rC()}
 function openAccounts(){sV("accountsSources")}
 function rAccount(){
   var user=auth?.currentUser,name=ad?.name||"Cashly user";
@@ -1235,12 +1271,16 @@ function rAccount(){
     '</div><div><strong>'+esc(name)+'</strong><small>'+esc(phone)+'</small><small>'+esc(user?.email||"No email linked")+'</small></div></div>'+
     preferenceGroup("Profile",preferenceRow("user","Edit profile","Name, contact number and photo","editProfile()")+
       preferenceRow("wallet","Accounts & sources","Manage accounts and transaction history","openAccounts()"))+
+    '<section class="preference-group"><h2>Ledger synchronization</h2><div>'+
+    '<button class="preference-row" onclick="reviewCashlySync()"><span class="preference-icon">'+v7Icon("archive")+
+    '</span><span><strong>Sync status</strong><small id="cashly-account-sync-status">'+esc(cashlySyncMessage)+
+    '</small></span><span aria-hidden="true">›</span></button></div></section>'+
     preferenceGroup("Expense tracking",
       preferenceRow("settings","Preferences","Money manager, appearance and security","sV('preferences')")+
       preferenceRow("chart","Weekly summary","Review daily spending","sV('weekly')")+
       preferenceRow("document","Export statement","Create a PDF statement","oM('pdfrange')")+
-      preferenceRow("sms","Report undetected SMS","Share only a redacted message pattern","location.href='support.html'")+
-      preferenceRow("book","Help and FAQ","Cashly support resources","location.href='support.html'"))+
+      preferenceRow("sms","Report undetected SMS","","sV('smsReview')")+
+      preferenceRow("book","Help and FAQ","Cashly support resources","openCashlyInfo('support')"))+
     preferenceGroup("Financial tools",
       preferenceRow("calculator","Tax & Earnings","ITR and lifetime earnings","sV('itr')")+
       preferenceRow("clock","Bills & reminders","Recurring payments","sV('recurring')")+
@@ -1250,14 +1290,14 @@ function rAccount(){
       preferenceRow("user","Invite friends and family","Share Cashly","shareApp()")+
       preferenceRow("book","Learn","Videos and articles","sV('learn')")+
       preferenceRow("sms","Contact Cashly","Cashly@vkstech.com","location.href='mailto:Cashly@vkstech.com'")+
-      preferenceRow("lock","Privacy policy","","location.href='privacy.html'")+
-      preferenceRow("document","Terms and conditions","","location.href='terms.html'")+
-      preferenceRow("info","About Cashly","V8.2 · VKS Tech","sV('aboutCashly')")+
+      preferenceRow("lock","Privacy policy","","openCashlyInfo('privacy')")+
+      preferenceRow("document","Terms and conditions","","openCashlyInfo('terms')")+
+      preferenceRow("info","About Cashly","V8.4.2 · VKS Tech","sV('aboutCashly')")+
       preferenceRow("exit","Logout","","logout()")+
-      preferenceRow("user","Delete account","Open verified account deletion instructions","location.href='delete-account.html'"));
+      preferenceRow("user","Delete account","Verify identity and request deletion","sV('deleteAccount')"));
 }
 function rAboutCashly(){
   return v7Back("About Cashly","account")+
-    '<div class="cashly-summary"><strong>Cashly V8.2</strong><p>Personal finance by VKS Tech.</p></div>'+
-    preferenceGroup("Help",preferenceRow("book","Support","","location.href='support.html'"));
+    '<div class="cashly-summary"><strong>Cashly V8.4.2</strong><p>Personal finance by VKS Tech.</p></div>'+
+    preferenceGroup("Help",preferenceRow("book","Support","","openCashlyInfo('support')"));
 }

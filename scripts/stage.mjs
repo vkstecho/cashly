@@ -13,7 +13,9 @@ const approvedLive = process.env.VERCEL_ENV === 'production' && process.env.CASH
 const staging = mode.endsWith('staging') || (vercel && !approvedLive);
 const local = mode === 'staging' && !process.env.CASHLY_STAGING_CONFIG && !process.env.CASHLY_STAGING_FIREBASE_JSON;
 const stagingConfig = staging && await readStagingConfig(root, local, native);
-const output = path.join(root, native ? 'app/dist-native' : vercel ? 'dist-vercel' : 'dist-staging');
+const output = path.join(root, native ? 'app/dist-native' : vercel ? 'dist-vercel' :
+  local && process.env.CASHLY_LOCAL_LEDGER_V842 === '1' ? 'dist-staging-v842' :
+  local && process.env.CASHLY_LOCAL_LEDGER_V841 === '1' ? 'dist-staging-v841' : 'dist-staging');
 const catalog=process.env.CASHLY_CATALOG_PATH||path.join(root,'content/videos.json');
 validateManifest(JSON.parse(await readFile(catalog,'utf8')));
 await rm(output, { recursive: true, force: true });

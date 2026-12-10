@@ -1,8 +1,10 @@
 /* Cashly – data.js */
 var unlockedUid=null;
-function goApp(){
+var cashlyOpening=null,cashlyLedgerReady=false;
+async function goApp(){
   if(!fbOk||!auth.currentUser)return;
   var userId=auth.currentUser.uid;
+  if(uid&&uid!==userId)clearCashlySession();
   if(isPinSet()&&unlockedUid!==userId){
     $("LS").classList.add("hidden");
     $("AS").classList.add("hidden");
@@ -10,42 +12,59 @@ function goApp(){
       if(auth.currentUser&&auth.currentUser.uid===userId){
         unlockedUid=userId;
         goApp();
-        resumeSmsTracking();
       }
     });
     return;
   }
   if(uid===userId&&!$("AS").classList.contains("hidden")){rH();return;}
+  if(cashlyOpening?.owner===userId)return;
   if(ad?.uid!==userId)loadCashlyProfile(auth.currentUser);
 
+  const opening=cashlyOpening={owner:userId};
+  cashlyLedgerReady=false;
   $("LS").classList.add("hidden");
-  $("AS").classList.remove("hidden");
+  if($("cashly-account-notice"))$("cashly-account-notice").hidden=true;
   uid=auth.currentUser?auth.currentUser.uid:null;
   // Isolate each user's local data under their own key (prevents cross-user data leak)
   DK="mf_data_v5_"+uid;
   rebuildCats();
   var record;
-  try{record=readSyncRecord(DK);validateCashlyData(record.data)}catch(error){
+  try{
+    const cached=typeof CashlyLedgerDevice!=="undefined"?await CashlyLedgerDevice.read(userId).catch(()=>null):null;
+    if(cashlyOpening!==opening||!syncOwner(userId))return;
+    if(cached?.scaled)cachedScaledLedgers.set(userId,cached);
+    record=readSyncRecord(DK);
+    validateCashlyData(record.data);
+  }catch(error){
+    if(cashlyOpening!==opening||!syncOwner(userId))return;
     $("AS").classList.add("hidden");$("LS").classList.remove("hidden");
     $("LC").textContent="Saved data needs recovery. Cashly preserved the stored records.";
     return;
-  }
-  D=record.data;
+  }finally{if(cashlyOpening===opening)cashlyOpening=null;}
+  D=record.scaled?structuredClone(record.data):record.data;
+  const hadDeviceBaseline=cashlyLedgerReady=!!record.base;
   syncSeenToken=record.token;
   syncConflict=null;
   showSyncStatus("local");
+  $("AS").classList.remove("hidden");
+  savedIntents(userId).then(items=>{
+    if(syncOwner(userId)&&items.length){
+      items.forEach(rememberFailedIntent);
+      showSyncStatus(syncStatus);
+    }
+  }).catch(()=>{});
   ensureAccounts();
-  cV=getLaunchView();
+  const deletionOwner=sessionStorage.getItem("cashly_account_route");
+  if(deletionOwner&&deletionOwner!==userId){
+    sessionStorage.removeItem("cashly_account_route");
+    cV="account";
+    toast("Sign in with the Cashly account you intended to delete.");
+  }else cV=deletionOwner===userId||new URLSearchParams(location.search).get("account")==="delete"?"deleteAccount":getLaunchView();
   rH();rN();rC();
   function afterReady(){
-    if(userId!==uid||auth.currentUser?.uid!==userId)return;
-    checkRecurring();rH();rC();
-    var nm=ad&&ad.name?String(ad.name).trim():"";
-    if(!nm||nm==="User"){
-      oM("name");
-    }else{
-      setTimeout(()=>{if(syncOwner(userId))startOnboarding();},400);
-    }
+    if(!syncOwner(userId))return;
+    checkRecurring().catch(()=>{});
+    if(hadDeviceBaseline)resumeSmsTracking();
     setTimeout(function(){if(syncOwner(userId)){scheduleReminder();checkBudgetAlert();}},2000);
   }
   if(uid){cloudLoad().then(afterReady).catch(afterReady)}
@@ -72,8 +91,10 @@ function ensureAccounts(){
 }
 function getAccounts(){ensureAccounts();return D.accounts}
 var cashlyWrites=new Map();
-var syncStatus="local",syncConflict=null;
+var syncStatus="local",syncConflict=null,cashlySyncMessage="Saved on device";
 function readSyncRecord(key){
+  const scaled=typeof scaledRecord==="function"&&scaledRecord(key.slice("mf_data_v5_".length));
+  if(scaled)return scaled;
   var current=localStorage.getItem(key+"_v81");
   if(current)return JSON.parse(current);
   var old=localStorage.getItem(key);
@@ -102,36 +123,82 @@ function persistSyncRecord(key,record){
   localStorage.setItem(key+"_v81",JSON.stringify(record));
   try{localStorage.setItem(key,JSON.stringify(record.data))}catch(error){console.warn("Legacy mirror unavailable",error.name)}
 }
-function syncOwner(userId){return fbOk&&uid===userId&&auth.currentUser?.uid===userId}
-function showSyncStatus(status){
+function syncOwner(userId){return fbOk&&uid===userId&&auth.currentUser?.uid===userId&&!((typeof cashlyDeletingOwners!=="undefined")&&cashlyDeletingOwners.has(userId));}
+function showSyncStatus(status,message){
   syncStatus=status;
-  var label=document.getElementById("cashly-sync-status");
-  if(label)label.textContent=({local:"Saved on device",pending:"Sync pending",synced:"Synced",offline:"Offline · saved on device",failed:"Sync failed · retry",conflict:"Sync conflict · review"})[status];
+  const unsaved=typeof cashlyFailedIntents!=="undefined"&&cashlyFailedIntents.get(uid)?.size>0;
+  const displayed=unsaved&&status!=="saving"&&status!=="conflict"?"savefailed":status;
+  const labels={local:"Saved on device",pending:"Saved on device · Cloud sync pending",
+    saving:"Saving on device…",savefailed:"Save failed · review",loading:"Loading cloud ledger…",
+    bulk:"Cloud import or rollback in progress on another device",migration:"Ledger migration in progress",
+    synced:"Cloud synchronized",offline:"Offline · saved on device",failed:"Cloud sync failed · retry",
+    capacity:"Cloud ledger is full · saved on device",conflict:"Sync conflict · review"};
+  cashlySyncMessage=displayed===status&&message?message:labels[displayed];
+  for(const id of ["cashly-sync-status","cashly-account-sync-status"]){
+    const label=document.getElementById(id);
+    if(label)label.textContent=cashlySyncMessage;
+  }
+  const panel=document.getElementById("cashly-sync-panel");
+  if(panel)panel.hidden=["synced","local"].includes(displayed);
+}
+function redrawSyncedLedger(){
+  if($("AS").classList.contains("hidden"))return;
+  // Inline forms contain drafts that are independent of the committed ledger.
+  if($("CT").querySelector("form"))rH();
+  else rC(true);
+}
+function finishCashlySync(owner){
+  if(!syncOwner(owner))return;
+  const hadBaseline=cashlyLedgerReady;
+  cashlyLedgerReady=true;
+  syncConflict=null;
+  showSyncStatus("synced");
+  if(!$("AS").classList.contains("hidden")){
+    startOnboarding(owner);
+    if(!hadBaseline)resumeSmsTracking();
+  }
 }
 var syncSeenToken=null;
-function sv(){
-  if(!uid||!syncOwner(uid))return;
+function sv(source=D,options={}){
+  if(!uid||!syncOwner(uid))return false;
+  const owner=uid;
+  let record;
   try{
-    var record=readSyncRecord(DK);
+    const data={...source,splits:(source.splits||[]).map(addSplitIdentifiers)};
+    validateCashlyData(data);
+    if(typeof scaledRecord==="function"&&scaledRecord(owner))return queueScaledSave(owner,data,options);
+    record=readSyncRecord(DK);
     if(record.token!==syncSeenToken){
-      // Preserve this tab's edits separately instead of overwriting another tab's pending work.
-      localStorage.setItem(DK+"_recovery_"+crypto.randomUUID(),JSON.stringify(D));
+      localStorage.setItem(DK+"_recovery_"+crypto.randomUUID(),JSON.stringify(data));
       showSyncStatus("conflict");toast("Another tab saved changes. This tab's edits were kept for recovery.");
-      return;
+      return false;
     }
-    D.splits=(D.splits||[]).map(addSplitIdentifiers);
-    validateCashlyData(D);
-    record={...record,data:JSON.parse(JSON.stringify(D)),hasLocal:true,token:crypto.randomUUID(),profile:ad?.name||""};
-    persistSyncRecord(DK,record);
-    syncSeenToken=record.token;
-  }catch(error){showSyncStatus("failed");toast("This change could not be saved on this device.");return;}
+    const next={...record,data:JSON.parse(JSON.stringify(data)),hasLocal:true,token:crypto.randomUUID(),
+      profile:options.profile??ad?.name??""};
+    persistSyncRecord(DK,next);
+    D=next.data;
+    syncSeenToken=next.token;
+    if(options.intent){forgetFailedIntent(options.intent);CashlyLedgerDevice.clearIntent(options.intent.key).catch(()=>{});}
+    showSyncStatus("local");
+  }catch(error){
+    if(record&&typeof cashlyIntent==="function"){
+      const intent=options.intent||cashlyIntent(owner,record,source,ad?.name||"");
+      rememberFailedIntent(intent);
+      CashlyLedgerDevice.stage(intent).catch(()=>{});
+    }
+    showSyncStatus("savefailed");toast("This change could not be saved on this device.");
+    return false;
+  }
   cloudLoad();
   return true;
 }
-function cloudSync(){sv()}
+function cloudSync(){return sv();}
+function ledgerCloudFields(data,name,revision){
+  return {data,name,cashlyRevision:revision,cashlySchema:81,updated:Date.now()};
+}
 function cloudLoad(resolution){
   var userId=uid,key=DK;
-  if(!userId||!syncOwner(userId))return Promise.resolve();
+  if(!userId||cashlyOpening?.owner===userId||!syncOwner(userId))return Promise.resolve();
   var active=cashlyWrites.get(userId);
   if(active){if(!resolution)active.again=true;return active.task;}
   var state={again:false,task:null};
@@ -144,7 +211,22 @@ function cloudLoad(resolution){
         proposed=readSyncRecord(key);
         if(proposed.token!==syncSeenToken){showSyncStatus("conflict");return;}
         var ref=db.collection("users").doc(userId);
-        showSyncStatus(navigator.onLine?"pending":"offline");
+        showSyncStatus(navigator.onLine?(cashlyLedgerReady?"pending":"loading"):"offline");
+        if(typeof CashlyLedger!=="undefined"&&typeof ref.collection==="function"){
+          let marker;
+          try{
+            marker=await CashlyLedger.state(ref);
+            if(!marker&&!proposed.scaled)marker=await CashlyLedger.enroll(db,ref,ad?.name||"",()=>guardScaledOwner(userId));
+          }
+          catch(error){if(proposed.scaled||error.code!=="permission-denied")throw error;}
+          if(marker?.phase==="deleting"&&await checkCashlyDeletion(userId))return;
+          if(proposed.scaled||marker&&marker.phase!=="rolledBack"){
+            const outcome=await syncScaled(ref,proposed,marker,resolution);
+            resolution=null;
+            state.again=outcome==="retry"||state.again;
+            continue;
+          }
+        }
         var result=await cashlySyncModel.runRevisionTransaction(callback=>db.runTransaction(callback),async function(){
           if(!syncOwner(userId))throw Error("Account changed");
           return Number((await ref.get({source:"server"})).data()?.cashlyRevision)||0;
@@ -168,16 +250,20 @@ function cloudLoad(resolution){
           if(remote&&cashlySyncModel.equal(remote.data,merged.data)&&remote.profile===merged.profile)return {base:remote};
           if(!remote&&!proposed.hasLocal)return {base:null};
           var base={data:merged.data,profile:merged.profile,revision:(remote?.revision||0)+1};
-          tx.set(ref,{data:base.data,name:base.profile,cashlyRevision:base.revision,cashlySchema:81,updated:Date.now()},{merge:true});
+          var write=ledgerCloudFields(base.data,base.profile,base.revision);
+          var capacity=CashlyCapacity.inspect(userId,write,payload);
+          if(!capacity.fits)return {capacity};
+          tx.set(ref,write,{mergeFields:Object.keys(write)});
           return {base:base};
         });
         resolution=null;
         if(!syncOwner(userId))return;
+        if(result.capacity){showSyncStatus("capacity");return;}
         if(result.conflicts){
           syncConflict=result.remote?result:null;
           showSyncStatus("conflict");return;
         }
-        if(!result.base){syncConflict=null;showSyncStatus("synced");return;}
+        if(!result.base){finishCashlySync(userId);return;}
         var current=readSyncRecord(key);
         if(current.token!==proposed.token){
           if(current.token!==syncSeenToken){showSyncStatus("conflict");return;}
@@ -189,18 +275,18 @@ function cloudLoad(resolution){
           D=carried.data;
           state.again=true;
         }else{
-          var changed=!cashlySyncModel.equal(current.data,result.base.data);
+          var changed=!cashlySyncModel.equal(D,result.base.data);
           var promoted={...current,token:crypto.randomUUID(),hasLocal:true,data:result.base.data,profile:result.base.profile,base:result.base};
           persistSyncRecord(key,promoted);
           syncSeenToken=promoted.token;
           D=promoted.data;
           if(ad&&result.base.profile&&ad.name!==result.base.profile){ad.name=result.base.profile;persistCashlyProfile();}
-          if(changed&&!$("AS").classList.contains("hidden")){ensureAccounts();rC(true);}
-          syncConflict=null;
-          showSyncStatus("synced");
+          if(changed){ensureAccounts();redrawSyncedLedger();}
+          finishCashlySync(userId);
         }
       }catch(error){
-        if(syncOwner(userId))showSyncStatus(navigator.onLine?"failed":"offline");
+        if(error.code==="permission-denied"&&typeof checkCashlyDeletion==="function"&&await checkCashlyDeletion(userId))return;
+        if(syncOwner(userId)&&!error.ledgerConflict)showSyncStatus(navigator.onLine?"failed":"offline");
         return;
       }
     }while(state.again&&syncOwner(userId));
@@ -212,13 +298,25 @@ function downloadCashlyRecovery(copies){
   var link=document.createElement("a");link.href=url;link.download="Cashly-sync-recovery.json";link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function reviewCashlySync(){
+async function reviewCashlySync(){
+  const owner=uid;
+  if(owner){
+    const intents=await savedIntents(owner);
+    if(!syncOwner(owner))return;
+    if(intents.length)return reviewCashlyIntents(owner,intents);
+  }
   if(!syncConflict){
     if(syncStatus==="conflict"&&uid){
       var copies=[];
       for(var i=0;i<localStorage.length;i++){
         var key=localStorage.key(i);
         if(key?.startsWith(DK+"_recovery_"))copies.push(JSON.parse(localStorage.getItem(key)));
+      }
+      if(typeof scaledRecord==="function"&&scaledRecord(uid)){
+        const owner=uid;
+        const stored=await CashlyLedgerDevice.recovery(owner).catch(()=>[]);
+        if(!syncOwner(owner))return;
+        copies.push({device:scaledRecord(owner)},...stored);
       }
       if(copies.length){downloadCashlyRecovery(copies);return;}
     }
@@ -233,7 +331,8 @@ function reviewCashlySync(){
     '<button class="cashly-action" data-choice="backup">Download both versions</button> '+
     '<button class="cashly-action" data-choice="remote">Keep cloud version</button> '+
     '<button class="cashly-action" data-choice="local">Keep device version</button>';
-  dialog.addEventListener("click",function(event){
+  dialog.addEventListener("click",async function(event){
+    const owner=uid;
     var choice=event.target.dataset.choice;
     if(!choice)return;
     if(choice==="cancel"){dialog.close();return;}
@@ -243,8 +342,12 @@ function reviewCashlySync(){
       return;
     }
     if(!confirm("Keep this version and replace the other active version?"))return;
-    try{localStorage.setItem(DK+"_recovery_"+crypto.randomUUID(),JSON.stringify(versions))}
+    try{
+      if(scaledRecord(owner))await CashlyLedgerDevice.replace(owner+"~"+crypto.randomUUID(),null,versions);
+      else localStorage.setItem(DK+"_recovery_"+crypto.randomUUID(),JSON.stringify(versions));
+    }
     catch(error){toast("Unable to save a recovery copy");return;}
+    if(!syncOwner(owner))return;
     dialog.close();
     cloudLoad({choice:choice,remote:conflict.remote});
   });
@@ -340,8 +443,10 @@ async function importParsedSMS(){
     }
     if(count){
       if(!syncOwner(owner))return;
-      ownerLedger=D.transactions;D.transactions=added.concat(ownerLedger);
-      if(!sv()){D.transactions=ownerLedger;window._smsParsed=list;return;}
+      if(!await changeCashlyData(draft=>{
+        const existing=new Set(draft.transactions.map(row=>row.id));
+        draft.transactions=added.filter(row=>!existing.has(row.id)).concat(draft.transactions);
+      })){if(syncOwner(owner))window._smsParsed=list;return;}
     }
     cM();
     toast(overlap?"Imported "+count+". Check "+overlap+" matching reference"+(overlap===1?"":"s")+" in Transactions.":

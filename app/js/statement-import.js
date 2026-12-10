@@ -68,38 +68,55 @@
       sourceAccount:account,sourceCategory:category,sourceDirection:text(raw.type)||side,sourceStatus:status,excluded:false};
     const unmappedAccounts=[...new Set([account,destination].filter(label=>label&&!lookup(maps.accounts,label)))];
     const unmappedCategories=category&&!categoryId?[category]:[];
-    const adjustment=/refund|revers|settle|repay|own-transfer|card-bill|withdrawal/.test(kind);
-    let reason="";
+    const adjustment=/refund|revers|settle|repay|own-transfer|card-bill|withdrawal|cash-deposit/.test(kind);
+    const movement=/settle|repay|own-transfer|card-bill|withdrawal|cash-deposit/.test(kind);
+    let reason="",reviewable=false;
     if(status&&!/^(?:posted|completed|settled|successful|success)$/.test(status))reason="Verify transaction status";
     else if(unmappedAccounts.length||unmappedCategories.length)reason="Map the source labels";
     else if(!accountId||(type==="transfer"&&(!toAccountId||toAccountId===accountId)))reason="Confirm source and destination";
-    else if(adjustment||type==="transfer")reason="Confirm how this movement affects the ledger";
-    return {id,raw,transaction,unmappedAccounts,unmappedCategories,state:reason?"review":"candidate",reason};
+    else if(movement&&type!=="transfer")reason="Record this movement as a transfer between its accounts";
+    else if(adjustment||type==="transfer"){reason="Confirm how this movement affects the ledger";reviewable=true;}
+    return {id,raw,transaction,unmappedAccounts,unmappedCategories,state:reason?"review":"candidate",reason,reviewable};
   }
-  function matches(item,known){
-    const t=item.transaction,ref=reference(t.transactionRef);
-    if(ref&&ref.length>=8&&/\d/.test(ref)){
-      const shared=known.filter(entry=>reference(entry.transactionRef)===ref);
-      const exact=shared.filter(entry=>entry.accountId&&entry.accountId===t.accountId&&
-        entry.type===t.type&&CashlySms.paise(entry.amount)===CashlySms.paise(t.amount)&&
-        (entry.financialKind||"payment")===(t.financialKind||"payment"));
-      if(exact.length===1)return ["matched","Existing account, direction, movement and reference agree"];
-      if(shared.length)return ["review","Conflicting or repeated reference"];
-    }
-    return known.some(entry=>entry.date===t.date&&entry.type===t.type&&
-      CashlySms.paise(entry.amount)===CashlySms.paise(t.amount)&&
-      (!ref||!reference(entry.transactionRef)))
-      ?["review","Possible overlap in the ledger. Verify both records."]:null;
+  function matchIndex(existing){
+    const ids=new Set(),refs=new Map(),amounts=new Set(),unreferencedAmounts=new Set();
+    const amountKey=t=>[t.date,t.type,CashlySms.paise(t.amount)].join("|");
+    const addTo=(map,key,t)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(t);};
+    const add=t=>{
+      ids.add(t.id);
+      const ref=reference(t.transactionRef);
+      if(ref)addTo(refs,ref,t);
+      const key=amountKey(t);
+      amounts.add(key);
+      if(!ref)unreferencedAmounts.add(key);
+    };
+    existing.forEach(add);
+    return {add,match(t){
+      if(ids.has(t.id))return ["matched","This row was already imported",false];
+      const ref=reference(t.transactionRef);
+      const shared=ref&&ref.length>=8&&/\d/.test(ref)?refs.get(ref)||[]:[];
+      const exact=shared.filter(entry=>entry.accountId&&entry.accountId===t.accountId&&entry.type===t.type&&
+        CashlySms.paise(entry.amount)===CashlySms.paise(t.amount)&&
+        (entry.financialKind||"payment")===(t.financialKind||"payment")&&
+        (t.type!=="transfer"||entry.toAccountId===t.toAccountId));
+      if(exact.length===1&&shared.length===1)return ["matched","Existing account, direction, movement and reference agree",false];
+      if(shared.length)return ["review","Conflicting or repeated reference. Check the original statement.",false];
+      if((ref?unreferencedAmounts:amounts).has(amountKey(t))){
+        return ["review","Possible overlap in the ledger. Confirm only if this is a separate transaction.",true];
+      }
+      return null;
+    }};
   }
-  function preview({digest,rows,columns,accounts={},categories={},edits={},existing=[]}){
-    const batch=batchId(digest),known=existing.slice(),items=[];
+  function preview({digest,rows,columns,accounts={},categories={},edits={},decisions={},existing=[]}){
+    const batch=batchId(digest),known=matchIndex(existing),items=[];
     const maps={accounts,categories};
-    const counts={candidate:0,matched:0,review:0,invalid:0},totals={expense:0,income:0,transfer:0};
+    const counts={candidate:0,matched:0,review:0,invalid:0,skipped:0},totals={expense:0,income:0,transfer:0};
     const unmappedAccounts=new Set(),unmappedCategories=new Set();
     let from="",to="";
     rows.forEach((row,index)=>{
       if(!row.some(value=>text(value)))return;
-      const item=rowResult(inputRow(row,columns,edits[index]||{}),maps,batch+"_"+index);
+      const raw=inputRow(row,columns,edits[index]||{});
+      const item=rowResult(raw,maps,batch+"_"+index),decision=decisions[index];
       item.index=index;
       if(item.transaction){
         const t=item.transaction;
@@ -108,16 +125,58 @@
         if(!to||t.date>to)to=t.date;
         item.unmappedAccounts.forEach(value=>unmappedAccounts.add(value));
         item.unmappedCategories.forEach(value=>unmappedCategories.add(value));
-        const previous=known.find(entry=>entry.id===item.id);
-        const match=previous?["matched","This row was already imported"]:matches(item,known);
-        if(match&&(match[0]==="matched"||item.state==="candidate"))[item.state,item.reason]=match;
-        if(item.state==="candidate")known.push(t);
-      }
+        const match=known.match(t);
+        if(match&&(match[0]==="matched"||item.state==="candidate"||item.reviewable)){
+          [item.state,item.reason,item.reviewable]=match;
+        }
+        if(item.state==="review"&&item.reviewable&&decision==="confirm"){
+          item.state="candidate";item.reason="Confirmed during review";
+        }
+        if(decision==="skip"&&item.state!=="matched"){item.state="skipped";item.reason="Excluded from this batch";}
+        if(item.state==="candidate")known.add(t);
+      }else if(decision==="skip"){item.state="skipped";item.reason="Excluded from this batch";}
       counts[item.state]++;
       items.push(item);
     });
+    // Keep the legacy counts shape when there are no skipped rows.
+    if(!counts.skipped)delete counts.skipped;
     return {batch,items,counts,totals,from,to,unmappedAccounts:[...unmappedAccounts],unmappedCategories:[...unmappedCategories],
       baseline:JSON.stringify(existing)};
+  }
+  function canonical(value){
+    if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
+    if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+canonical(value[key])).join(",")+"}";
+    return JSON.stringify(value);
+  }
+  function pdfTable(pages){
+    const headers=["date","transaction date","value date","posting date","txn date"];
+    const money=/^(?:amount|debit|credit|withdrawal|deposit)(?:\s*\(inr\))?$/i;
+    let positions,columns,rows=[];
+    for(const page of pages){
+      let active=false;
+      for(const row of page){
+        const cells=row.filter(cell=>text(cell.text));
+        if(cells.length<2)continue;
+        const labels=cells.map(cell=>text(cell.text).toLowerCase());
+        if(headers.includes(labels[0])&&labels.some(label=>money.test(label))){
+          if(columns&&JSON.stringify(columns)!==JSON.stringify(labels))return null;
+          positions=cells.map(cell=>cell.x-4);columns=labels;active=true;continue;
+        }
+        if(!active)continue;
+        if(/^page\s+\d|^total\b|^closing balance\b/i.test(cells[0].text))break;
+        const fields=columns.map(()=>"");
+        for(const cell of cells){
+          let index=positions.length-1;
+          while(index>=0&&cell.x<positions[index])index--;
+          if(index<0)return null;
+          fields[index]=[fields[index],text(cell.text)].filter(Boolean).join(" ");
+        }
+        if(!dateValue(fields[0])||!fields.some((value,index)=>money.test(columns[index])&&CashlySms.paise(value.replace(/^-/,""))))return null;
+        rows.push(fields);
+      }
+      if(!active)return null;
+    }
+    return columns&&rows.length?{columns,rows}:null;
   }
   function apply(ledger,plan,{backupVerified,approvedIds,stamp=Date.now()}){
     if(!backupVerified)throw Error("Confirm a readable backup before applying a migration");
@@ -133,7 +192,7 @@
   }
   function rollback(ledger,id){
     const history=ledger.statementImportBatches||[],batch=history.find(entry=>entry.id===id);
-    if(!batch||batch.rolledBackAt)throw Error("No active batch found");
+    if(!batch||batch.rolledBackAt||batch.awaitingSync)throw Error("No active batch found");
     const owned=new Map(batch.rows.map(row=>[row.id,row]));
     const changed=[],removed=[];
     const transactions=ledger.transactions.filter(row=>{
@@ -145,5 +204,27 @@
     const updated={...batch,rolledBackAt:Date.now(),preservedIds:changed,removedIds:removed};
     return {ledger:{...ledger,transactions,statementImportBatches:history.map(entry=>entry===batch?updated:entry)},changed,removed};
   }
-  root.CashlyStatement=Object.freeze({fields,preview,apply,rollback});
+  async function compact(ledger,id,digest){
+    const history=ledger.statementImportBatches||[],batch=history.find(entry=>entry.id===id);
+    if(!batch?.rows)throw Error("Import batch was not found");
+    const proofs=await Promise.all(batch.rows.map(async row=>
+      row.id.slice(id.length+1)+"."+await digest(canonical(row))));
+    const packed={id:batch.id,at:batch.at,proofs};
+    return {...ledger,statementImportBatches:history.map(entry=>entry===batch?packed:entry)};
+  }
+  async function rollbackBatch(ledger,id,digest){
+    const history=ledger.statementImportBatches||[],batch=history.find(entry=>entry.id===id);
+    if(!batch||batch.rolledBackAt||batch.awaitingSync)throw Error("No active batch found");
+    if(!Array.isArray(batch.proofs))return rollback(ledger,id);
+    const owned=new Map(batch.proofs.map(proof=>{const [index,hash]=proof.split(".");return [id+"_"+index,hash];}));
+    const checked=await Promise.all(ledger.transactions.filter(row=>owned.has(row.id)).map(async row=>[
+      row.id,row.importBatchId===id&&await digest(canonical(row))===owned.get(row.id)
+    ]));
+    const removed=checked.filter(([,same])=>same).map(([key])=>key);
+    const changed=checked.filter(([,same])=>!same).map(([key])=>key);
+    const removedSet=new Set(removed),updated={...batch,rolledBackAt:Date.now(),removedCount:removed.length,preservedCount:changed.length};
+    return {ledger:{...ledger,transactions:ledger.transactions.filter(row=>!removedSet.has(row.id)),
+      statementImportBatches:history.map(entry=>entry===batch?updated:entry)},removed,changed};
+  }
+  root.CashlyStatement=Object.freeze({fields,preview,apply,rollback,compact,rollbackBatch,canonical,pdfTable});
 })(globalThis);

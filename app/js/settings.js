@@ -20,9 +20,9 @@ function rAccountsSources(){
       return '<div class="cashly-account-item"><button type="button" class="preference-row" data-id="'+id+'" onclick="openAccountHistory(this.dataset.id)">'+
         '<span class="preference-icon tone-sources">'+v7Icon("wallet")+'</span><span><strong>'+esc(account.name)+'</strong><small>'+
         esc(account.type)+' · '+fF(account.balance||0)+'</small></span><span aria-hidden="true">›</span></button>'+
-        '<div class="cashly-account-actions"><button class="cashly-action" data-id="'+id+'" onclick="editAccount(this.dataset.id)">Edit balance</button>'+
+        '<div class="cashly-account-actions"><button class="cashly-action" data-id="'+id+'" onclick="openWalletEditor(this.dataset.id)">Edit account</button>'+
         '<button class="cashly-action" data-id="'+id+'" onclick="deleteAccount(this.dataset.id)">Remove</button></div></div>';
-    }).join("")+preferenceRow("wallet","Add Account","Add cash, bank, card or wallet","addAccount()"))+
+    }).join("")+preferenceRow("wallet","Add Account","Add cash, bank, card or wallet","openWalletEditor()"))+
     preferenceGroup("Account sources",preferenceRow("sms","SMS account mappings","Review which senders and accounts are linked","sV('smsTracking')"));
 }
 function openAccountHistory(id){
@@ -54,9 +54,11 @@ function rBackupPreferences(){
     preferenceRow("archive","Download backup","Save a private JSON file with your Cashly data","backupJSON()")+
     preferenceRow("document","Export statement","Choose a date range for a PDF","oM('pdfrange')")+
     preferenceRow("archive","Restore backup","Replace the ledger after review and confirmation","restoreJSON()"))+
+    (!scaledRecord(uid)?preferenceGroup("Cloud ledger",preferenceRow("archive","Upgrade cloud ledger","Keep a verified backup during migration","startCashlyLedgerMigration()")):"")+
     preferenceGroup("Data removal",preferenceRow("lock","Clear transaction data","Use after downloading a backup","clearAll()"));
 }
-function clearAll(){
+async function clearAll(){
   if(!syncOwner(uid)||!confirm("Clear this Cashly ledger across synced devices?"))return;
-  D=emptyD();sv();toast("Ledger cleared");rC();
+  if(!await sv(emptyD()))return;
+  toast("Ledger cleared");rC();
 }

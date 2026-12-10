@@ -2,12 +2,10 @@
 // INIT
 if(fbOk){auth.onAuthStateChanged(function(user){
   if(user){
-    if(ad?.uid!==user.uid){
-      if(uid&&uid!==user.uid)clearCashlySession();
-      loadCashlyProfile(user);
-    }
+    clearPhoneVerifier();
+    if(uid&&uid!==user.uid)clearCashlySession();
+    if(ad?.uid!==user.uid)loadCashlyProfile(user);
     goApp();
-    resumeSmsTracking();
     handleShareTarget();
     handleQuickAction();
   }else{
@@ -41,8 +39,8 @@ if(window.Capacitor?.getPlatform?.()==="android"&&nativeApp){
 
 if(SmsBridge.isNative())setInterval(function(){
   if(document.hidden||!smsOwner(uid))return;
-  drainSmsQueue(uid).catch(()=>{}).finally(function(){if(cV==="smsTracking")refreshSmsTracking();});
-},45000);
+  drainSmsQueue(uid).catch(()=>{}).finally(function(){refreshSmsViews();});
+},15000);
 
 // WEB SHARE TARGET + SMS Parser
 function parseBankSMSText(text){

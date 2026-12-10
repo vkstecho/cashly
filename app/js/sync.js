@@ -7,7 +7,7 @@
     var keys=Object.keys(a);
     return keys.length===Object.keys(b).length&&keys.every(function(k){return Object.hasOwn(b,k)&&equal(a[k],b[k])});
   }
-  var entityArrays=new Set(["transactions","splits","recurring","accounts","expenses","settlements"]);
+  var entityArrays=new Set(["transactions","splits","recurring","accounts","expenses","settlements","statementImportBatches"]);
   function indexed(value){
     if(!Array.isArray(value))return null;
     var indexed=new Map();

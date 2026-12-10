@@ -6,14 +6,18 @@ const productionMedia = 'https://firebasestorage.googleapis.com/v0/b/';
 
 export async function readStagingConfig(root, local, native) {
   if (local) {
-    const {emulators} = JSON.parse(await readFile(path.join(root, 'firebase.emulator.json'), 'utf8'));
+    const scaled = process.env.CASHLY_LOCAL_LEDGER_V841 === '1';
+    const v842 = process.env.CASHLY_LOCAL_LEDGER_V842 === '1';
+    const config = v842 ? 'firebase.v842.emulator.json' : scaled ? 'firebase.v841.emulator.json' : 'firebase.emulator.json';
+    const {emulators} = JSON.parse(await readFile(path.join(root, config), 'utf8'));
     for (const name of ['auth', 'firestore', 'storage']) {
       if (emulators[name]?.host !== '127.0.0.1' || !Number.isInteger(emulators[name].port)) {
         throw Error('Local staging requires loopback Firebase emulators');
       }
     }
-    return {firebase: {apiKey: 'demo-cashly-v81-key', projectId: 'demo-cashly-v81',
-      authDomain: 'demo-cashly-v81.firebaseapp.com', storageBucket: 'demo-cashly-v81.appspot.com'}, emulators};
+    const project = v842 ? 'demo-cashly-v842' : scaled ? 'demo-cashly-v841' : 'demo-cashly-v81';
+    return {firebase: {apiKey: project+'-key', projectId: project,
+      authDomain: project+'.firebaseapp.com', storageBucket: project+'.appspot.com'}, emulators};
   }
 
   const file = process.env.CASHLY_STAGING_CONFIG;
