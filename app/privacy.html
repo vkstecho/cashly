@@ -73,7 +73,7 @@ a:hover{text-decoration:underline}
 </div>
 <ul>
 <li>Cashly filters messages on your device. This includes screening for OTPs, failed payments and other messages unrelated to a posted transaction.</li>
-<li>Potential financial messages can wait in a private device queue while the app is closed or offline. Cashly clears the text from the queue after processing and retains an event identifier to recognize replays. The queue is excluded from Android backup and device transfer.</li>
+<li>Cashly can parse authorized financial SMS on-device while the app is closed or offline. Its private queue stores normalized events and replay identifiers. The queue is excluded from Android backup and device transfer.</li>
 <li>Parsed items awaiting review stay on the device. Saved ledger entries may include an amount, date, merchant, account mapping or transaction reference and synchronize with your signed-in account via Firebase Firestore.</li>
 <li>Cashly does not transmit raw SMS through automatic tracking. To contact support, share a redacted example without account numbers, personal details or transaction references.</li>
 </ul>
@@ -97,7 +97,8 @@ a:hover{text-decoration:underline}
 <table>
 <tr><th>Data</th><th>Purpose</th><th>Stored Where</th></tr>
 <tr><td>Phone Number</td><td>Login authentication only</td><td>Firebase (Google servers)</td></tr>
-<tr><td>Bank SMS</td><td>Auto-detect transactions</td><td>On-device only (never uploaded)</td></tr>
+<tr><td>Raw SMS</td><td>Identify financial messages</td><td>Processed on-device</td></tr>
+<tr><td>Saved financial details</td><td>Ledger reconciliation and sync</td><td>Device and authenticated Firestore account</td></tr>
 <tr><td>Transaction Data</td><td>Expense tracking, budgets, reports</td><td>Device and Firebase Firestore</td></tr>
 <tr><td>Budget Settings</td><td>Budget tracking</td><td>Device and Firebase Firestore</td></tr>
 </table>
@@ -128,7 +129,7 @@ a:hover{text-decoration:underline}
 <li>Users must explicitly grant permission — it's not required to use the app</li>
 <li>Only messages matching bank/financial patterns are processed</li>
 <li>Personal messages are completely ignored and never read</li>
-<li>All processing happens on-device — no server communication</li>
+<li>Raw message parsing happens on the device. Saved financial details synchronize with the signed-in account.</li>
 <li>Users can revoke permission at any time from Android Settings</li>
 <li>The app functions normally without SMS permission (manual entry mode)</li>
 </ul>
@@ -163,8 +164,8 @@ a:hover{text-decoration:underline}
 
 <ul>
 <li><strong>Revoke SMS Permission</strong> — Go to Android Settings → Apps → Cashly → Permissions → disable SMS. The app will continue to work in manual mode.</li>
-<li><strong>Delete All Data</strong> — Use the "Clear All Data" button in the app's Settings screen to permanently delete all transactions and financial data.</li>
-<li><strong>Delete Account</strong> — Uninstalling the app removes all locally stored data. To delete your Firebase authentication record, contact us at the email below.</li>
+<li><strong>Delete All Data</strong> — Use Account → Preferences → Backup → Clear transaction data to remove the ledger and synchronize the change. This action leaves your sign-in account available.</li>
+<li><strong>Delete Account</strong> — Open Account → Delete account to verify your identity and request removal of your sign-in, synchronized ledger and uploaded documents. Uninstalling Cashly clears that app’s local storage. See the <a href="delete-account.html">account deletion instructions</a>.</li>
 <li><strong>Export Data</strong> — Use the "Export Statement" feature to download a PDF of your transaction history before deleting.</li>
 </ul>
 
@@ -177,7 +178,8 @@ a:hover{text-decoration:underline}
 <ul>
 <li><strong>On-device data:</strong> Retained until you delete it or uninstall the app</li>
 <li><strong>Firebase auth data:</strong> Retained until account deletion is requested</li>
-<li><strong>SMS data:</strong> Unprocessed candidate text stays in the device queue until processing. Parsed review items stay on the device. Synced ledger entries follow your Cashly account retention.</li>
+<li><strong>Deletion and backup:</strong> An accepted request blocks stale cloud writes and queues removal of live account data and the private migration copy. Provider backup retention, Storage soft delete or legal requirements can delay physical removal. Files you exported and data on offline devices are under your control. Cashly retains a minimal deleted account marker to prevent stale clients from recreating the account.</li>
+<li><strong>SMS data:</strong> Normalized financial candidates awaiting review stay on the device. Synced ledger entries follow your Cashly account retention.</li>
 </ul>
 
 <h2>11. Changes to This Policy</h2>
