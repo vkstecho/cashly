@@ -787,3 +787,79 @@ button.cashly-transaction-row{width:100%;font:inherit;color:var(--text);backgrou
 #statement-preview fieldset{border:1px solid var(--bd);border-radius:12px;padding:10px}
 #statement-preview summary{cursor:pointer;font-size:14px;padding:8px 0;overflow-wrap:anywhere}
 #statement-preview p{overflow-wrap:anywhere}
+
+/* Finance surfaces, scoped to leave Learn and Calculators intact. */
+[data-view="spends"],[data-view="accountsSources"],[data-view="creditCards"],[data-view="cardDetail"],
+[data-view="account"],[data-view="preferences"],[data-view="weekly"],[data-view="transactions"],[data-view="splits"] {
+  background:#f4f4f3;
+}
+[data-theme="dark"] :is([data-view="spends"],[data-view="accountsSources"],[data-view="creditCards"],[data-view="cardDetail"],[data-view="account"],[data-view="preferences"],[data-view="weekly"],[data-view="transactions"],[data-view="splits"]){background:var(--bg);}
+.finance-section{padding:12px;margin:10px 12px;}
+.finance-section .v7-sub{margin:8px 0;}
+.finance-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;}
+.wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;}
+.wallet-tile{display:grid;text-align:left;gap:4px;min-width:0;padding:10px;border:1px solid var(--bd);
+  border-radius:12px;background:var(--card);color:var(--text);font:inherit;cursor:pointer;overflow-wrap:anywhere;}
+.wallet-tile small{color:var(--text-muted);font-size:11px;line-height:1.25;}
+.wallet-tile b{font-size:15px;}
+.wallet-tile.credit{border-top:3px solid #4659a4;}
+.wallet-mark{min-height:30px;}
+#CT[data-view="creditCards"] .wallet-grid{margin:12px;}
+.cashly-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.cashly-form-row input,.cashly-form-row select{width:100%;min-width:0;}
+.cashly-entry .ig{display:grid;gap:3px;margin:0 0 7px;font-size:12px;font-weight:600;}
+.cashly-entry .tgr{margin-bottom:10px;}
+.cashly-entry .tgb[aria-pressed="true"]{background:var(--primary);color:#fff;border-color:var(--primary);}
+.cashly-entry .inp{min-height:42px;}
+.entry-options{margin:8px 0;font-size:13px;}
+.entry-options summary,.ledger-dialog summary{cursor:pointer;padding:9px 0;}
+.entry-footer{position:sticky;bottom:0;background:var(--card);padding:7px 0 max(6px,env(safe-area-inset-bottom));}
+.entry-footer .sub{margin:0;}
+.cashly-info-frame{display:block;border:0;border-radius:12px;width:100%;height:calc(100dvh - 58px);background:var(--card);}
+.transaction-detail{padding:14px;}
+.transaction-detail h2{font-size:18px;margin:8px 0;}
+.transaction-total{font-size:23px;}
+.transaction-detail dl{display:grid;grid-template-columns:minmax(92px,1fr) 2fr;gap:8px;margin:15px 0;font-size:13px;}
+.transaction-detail dd{margin:0;overflow-wrap:anywhere;}
+.transaction-detail dt{color:var(--text-muted);}
+.credit-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin-top:8px;}
+.credit-month{min-width:0;padding:3px;display:grid;gap:2px;text-align:center;}
+.credit-month span{height:50px;display:flex;align-items:end;justify-content:center;}
+.credit-month i{background:#4568ba;width:48%;border-radius:4px 4px 0 0;}
+.week-day small{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.sms-steps{display:grid;gap:8px;margin:0;padding:10px 10px 10px 28px;color:var(--text-muted);font-size:13px;}
+.sms-custom[hidden]{display:none;}
+.preference-row{min-height:48px;padding-top:6px;padding-bottom:6px;}
+.preference-row small:empty{display:none;}
+#CT[data-view="spends"] .cashly-transaction-row,#CT[data-view="transactions"] .cashly-transaction-row{min-height:52px;}
+
+/* Compact finance screens preserve a 44px minimum for primary controls. */
+#CT[data-view="spends"] .cashly-spend-ring .axio-ring{width:164px;height:164px}
+#CT :is(.cashly-recent,[data-view="transactions"]) .cashly-transaction-row,
+#CT[data-view="transactions"] .cashly-transaction-row{
+  gap:9px;min-height:53px;padding-block:7px;
+}
+.cashly-transaction-row .ti{width:32px;height:32px}
+.cashly-transaction-row .transaction-value{font-variant-numeric:tabular-nums}
+#CT:is([data-view="account"],[data-view="preferences"]) .preference-group{margin-block:10px}
+#CT:is([data-view="account"],[data-view="preferences"]) .preference-row{
+  grid-template-columns:30px minmax(0,1fr) auto;gap:9px;padding-block:5px;min-height:46px;
+}
+#CT[data-view="account"] .cashly-profile{margin-block:5px 9px;padding:9px 11px}
+#CT[data-view="account"] .cashly-profile-avatar{width:42px;height:42px}
+#CT[data-view="splits"] .split-group-card{grid-template-columns:34px minmax(0,1fr) minmax(74px,auto);padding:8px 10px}
+#CT[data-view="splits"] .split-overview>div,#CT[data-view="reports"] .trend-summary-grid>div{padding:9px 10px}
+#CT[data-view="splitdetail"] .cashly-summary{padding:10px}
+#CT[data-view="reports"] .cashly-trends{padding:12px;margin-block:8px}
+#CT[data-view="budgets"] .budget-overview,#CT[data-view="weekly"] .wk-card{padding:10px 12px}
+#CT[data-view="transactionDetail"] .transaction-detail{padding:12px}
+#CT[data-view="transactionDetail"] .transaction-detail dl{gap:7px;margin-block:12px}
+#CT[data-view="importData"] .cashly-settings-form{margin-block:8px;gap:9px;padding:11px}
+#statement-preview summary{min-height:44px;align-content:center}
+#statement-preview .cashly-account-actions{flex-wrap:wrap;align-items:center}
+.cashly-entry .inp{min-height:44px}
+
+.cashly-sync-panel{min-height:44px;flex:none;border:0;border-bottom:1px solid var(--border);padding:6px 12px;
+  background:var(--card);color:var(--primary);font-size:12px;font-weight:650;text-align:center;cursor:pointer}
+.cashly-sync-panel[hidden]{display:none}
+.cashly-account-notice{max-width:28rem;margin:12px 20px;color:var(--text);font-size:14px;text-align:center}
