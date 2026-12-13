@@ -51,7 +51,7 @@ a:hover{text-decoration:underline}
 
 <div class="container">
 
-<p class="last-updated">Last updated: November 28, 2026</p>
+<p class="last-updated">Last updated: December 13, 2026</p>
 
 <h2>1. Overview</h2>
 <p>Cashly ("we", "our", "the app") is a personal finance tracking application developed and operated by <strong>VKS Tech</strong>. This privacy policy explains how Cashly collects, uses, and protects your information.</p>
@@ -63,7 +63,7 @@ a:hover{text-decoration:underline}
 <h2>2. Information We Collect</h2>
 
 <h3>2.1 Phone Number (for Authentication)</h3>
-<p>We collect your phone number solely for login verification via Firebase Authentication (Google). An OTP is sent to verify your identity. We do not use your phone number for marketing, sharing with third parties, or any purpose other than authentication.</p>
+<p>If you use phone sign-in or link a mobile number, Cashly sends it to Firebase Authentication for verification. Google sends a one-time code and uses the number to help prevent spam and abuse across its services. Cashly does not use it for marketing.</p>
 
 <h3>2.2 SMS Messages (for Transaction Tracking)</h3>
 
@@ -89,14 +89,17 @@ a:hover{text-decoration:underline}
 <li><span class="cross">✗</span> We do NOT upload your SMS to any server</li>
 <li><span class="cross">✗</span> We do NOT track your browsing activity</li>
 <li><span class="cross">✗</span> We do NOT use any analytics or tracking SDKs</li>
-<li>Cashly does not serve its own ads. The YouTube player in Learn may show ads when you play an embedded video.</li>
+<li>Cashly does not serve its own ads or integrate an advertising SDK. YouTube can show ads in its own player.</li>
 </ul>
+
+<h3>Split contacts and receipts</h3>
+<p>The optional Android contact picker gives Cashly only the name and number you select, or you can type them. Cashly does not upload your address book. Saved split contacts and cropped receipt photos attached to transactions can sync with your signed-in account. Original statement PDFs and raw bank SMS are not uploaded by these features. Sharing a split via WhatsApp opens a draft for you to review and send.</p>
 
 <h2>3. How We Use Your Information</h2>
 
 <table>
 <tr><th>Data</th><th>Purpose</th><th>Stored Where</th></tr>
-<tr><td>Phone Number</td><td>Login authentication only</td><td>Firebase (Google servers)</td></tr>
+<tr><td>Phone Number</td><td>Login verification and Google spam and abuse prevention</td><td>Firebase (Google servers)</td></tr>
 <tr><td>Raw SMS</td><td>Identify financial messages</td><td>Processed on-device</td></tr>
 <tr><td>Saved financial details</td><td>Ledger reconciliation and sync</td><td>Device and authenticated Firestore account</td></tr>
 <tr><td>Transaction Data</td><td>Expense tracking, budgets, reports</td><td>Device and Firebase Firestore</td></tr>
@@ -109,7 +112,7 @@ a:hover{text-decoration:underline}
 <p>Financial records are cached in app storage for offline use. Android also uses a private application database for the SMS queue.</p>
 
 <h3>4.2 Firebase Authentication</h3>
-<p>We use Google Firebase Authentication for phone number verification. Firebase stores your phone number on Google's secure servers solely for authentication purposes. Firebase's privacy policy applies: <a href="https://firebase.google.com/support/privacy" target="_blank">firebase.google.com/support/privacy</a></p>
+<p>We use Google Firebase Authentication for phone number verification. Google stores your phone number for verification and to help prevent spam and abuse. Firebase's privacy policy applies: <a href="https://firebase.google.com/support/privacy" target="_blank">firebase.google.com/support/privacy</a></p>
 
 <h3>4.3 Account synchronization</h3>
 <p>Firebase Firestore stores synchronized ledger data. If you upload tax documents, Firebase Storage stores the selected files. Review sync status and download a backup before uninstalling or clearing app data. Pending device-only changes can be lost.</p>
@@ -120,7 +123,7 @@ a:hover{text-decoration:underline}
 
 <h3>Why SMS permission is necessary:</h3>
 <ul>
-<li><strong>READ_SMS</strong> — To scan existing bank messages and import past transactions when the user first enables the feature</li>
+<li><strong>READ_SMS</strong> — To read financial alerts and scan earlier bank messages when you choose a historical scan</li>
 <li><strong>RECEIVE_SMS</strong> — To queue new transaction messages on the device for later processing</li>
 </ul>
 
@@ -128,7 +131,7 @@ a:hover{text-decoration:underline}
 <ul>
 <li>Users must explicitly grant permission — it's not required to use the app</li>
 <li>Only messages matching bank/financial patterns are processed</li>
-<li>Personal messages are completely ignored and never read</li>
+<li>Messages unrelated to financial tracking are discarded on the device and not uploaded</li>
 <li>Raw message parsing happens on the device. Saved financial details synchronize with the signed-in account.</li>
 <li>Users can revoke permission at any time from Android Settings</li>
 <li>The app functions normally without SMS permission (manual entry mode)</li>
@@ -142,10 +145,10 @@ a:hover{text-decoration:underline}
 <tr><th>Service</th><th>Purpose</th><th>Data Shared</th></tr>
 <tr><td>Firebase Authentication (Google)</td><td>Sign-in</td><td>Linked phone or Google account identity</td></tr>
 <tr><td>Firebase Firestore and Storage (Google)</td><td>Account sync and document storage</td><td>Saved ledger details and files you upload</td></tr>
-<tr><td>YouTube (Google)</td><td>Optional embedded video playback and YouTube-served ads in Learn</td><td>Video playback and connection information handled by YouTube under its own privacy practices</td></tr>
+<tr><td>YouTube (Google)</td><td>Optional Learn videos</td><td>Video playback and connection information handled by YouTube under its own privacy practices</td></tr>
 </table>
 
-<p>Cashly does not integrate an advertising SDK. If you play an embedded video in Learn, YouTube operates the player and may show ads. See <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> for how YouTube handles player data. Cashly does not send your expenses, receipts, or bank SMS to YouTube.</p>
+<p>In Cashly Android 8.6.8 and later, Learn opens videos in YouTube or your browser after you tap. The app passes the video link, not your personal or financial records. Older test builds and Cashly web pages may still load YouTube thumbnails or embedded players. YouTube operates its own player and may show ads. See <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> for how YouTube handles player data. Cashly does not send your expenses, receipts, or bank SMS to YouTube.</p>
 
 <h2>7. Data Sharing</h2>
 
@@ -206,3 +209,4 @@ a:hover{text-decoration:underline}
 </div>
 </body>
 </html>
+
