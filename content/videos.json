@@ -5,6 +5,50 @@
   "handle": "@cashlybyVKS",
   "videos": [
     {
+      "id": "3aBD4isuG7Y",
+      "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
+      "channelTitle": "Cashly",
+      "title": "₹10,000 के Credit Card बिल में ₹500 Minimum Due भरा। बाकी ₹9,500 का क्या?",
+      "description": "क्रेडिट कार्ड के बिल में Minimum Amount Due और Total Amount Due दोनों लिखे हैं। अगर ₹10,000 के बिल पर आपने सिर्फ़ ₹500 चुकाए, तो इस उदाहरण में ₹9,500 अभी बाकी हैं।\n\nबची रकम पर ब्याज लग सकता है। अपना स्टेटमेंट खोलकर दो चीज़ें देखिए। पूरा बिल कितना है और उसे भरने की आखिरी तारीख क्या है?\n\nआपके ऐप में पहले कौन सी रकम दिखती है, Minimum Due या Total Due?\n\nCashly के फ़्री कैलकुलेटर और हिंदी ब्लॉग हमारे चैनल की प्रोफ़ाइल में मिलेंगे।\nhttps://cashly.vkstech.com/\n\n#MinimumDue #CreditCardBill #Cashly #Shorts",
+      "publishedAt": "2026-12-18T14:50:26.000Z",
+      "thumbnail": "https://i.ytimg.com/vi/3aBD4isuG7Y/maxresdefault.jpg",
+      "thumbnails": {
+        "default": "https://i.ytimg.com/vi/3aBD4isuG7Y/default.jpg",
+        "high": "https://i.ytimg.com/vi/3aBD4isuG7Y/hqdefault.jpg",
+        "maxres": "https://i.ytimg.com/vi/3aBD4isuG7Y/maxresdefault.jpg",
+        "medium": "https://i.ytimg.com/vi/3aBD4isuG7Y/mqdefault.jpg",
+        "shortsAspectRatio": "https://i.ytimg.com/vi/3aBD4isuG7Y/sardefault.jpg",
+        "standard": "https://i.ytimg.com/vi/3aBD4isuG7Y/sddefault.jpg"
+      },
+      "durationSeconds": 23,
+      "defaultLanguage": "en-IN",
+      "defaultAudioLanguage": "hi",
+      "language": "hi",
+      "tags": [
+        "credit card minimum due",
+        "minimum amount due meaning in Hindi",
+        "minimum due vs total due",
+        "credit card interest",
+        "credit card bill payment",
+        "what if I pay minimum due",
+        "credit card statement explained",
+        "मिनिमम ड्यू क्या है",
+        "credit card due date",
+        "Cashly by VKS"
+      ],
+      "categoryId": "27",
+      "availability": "public",
+      "liveStatus": "none",
+      "contentType": "unknown",
+      "classificationSource": "unknown",
+      "embeddable": true,
+      "watchUrl": "https://www.youtube.com/watch?v=3aBD4isuG7Y",
+      "playlistIds": [
+        "PL-BqZDiBAYW4rGfg8AoZ0X1xC2mgzNGz-",
+        "PL-BqZDiBAYW40WJajpx4dp-C9X8uGXuvV"
+      ]
+    },
+    {
       "id": "N8DaZQbhYqo",
       "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
       "channelTitle": "Cashly",
@@ -4429,7 +4473,8 @@
         "t2Jkwx4Q0zI",
         "oMtSRm1Xfxk",
         "1-qLnaorB6E",
-        "N8DaZQbhYqo"
+        "N8DaZQbhYqo",
+        "3aBD4isuG7Y"
       ]
     },
     {
@@ -4500,7 +4545,8 @@
         "t2Jkwx4Q0zI",
         "oMtSRm1Xfxk",
         "1-qLnaorB6E",
-        "N8DaZQbhYqo"
+        "N8DaZQbhYqo",
+        "3aBD4isuG7Y"
       ]
     },
     {
@@ -4670,7 +4716,7 @@
     }
   ],
   "identityVerifiedAt": "2026-11-28T11:33:56.326Z",
-  "lastSuccessfulSync": "2026-12-17T19:42:46.362Z",
-  "lastContentChange": "2026-12-17T19:42:46.362Z",
+  "lastSuccessfulSync": "2026-12-18T17:41:02.242Z",
+  "lastContentChange": "2026-12-18T17:41:02.242Z",
   "lastSuccessfulPublication": null
 }
