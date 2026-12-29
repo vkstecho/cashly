@@ -5,6 +5,45 @@
   "handle": "@cashlybyVKS",
   "videos": [
     {
+      "id": "0tqUYu93KWs",
+      "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
+      "channelTitle": "Cashly",
+      "title": "₹50,000 Salary, फिर भी सिर्फ ₹40 रोज़? EMI का असली हिसाब",
+      "description": "₹50,000 की सैलरी पर ₹4,000 की फ़ोन EMI सिर्फ़ 8% लगती है। इस उदाहरण में बचत, घर के खर्च और पुरानी EMI के बाद ₹5,200 बचे। नई किस्त के बाद ₹1,200 बचे, यानी 30 दिन में औसतन ₹40 रोज़।\n\nफ़ोन लेने से पहले एक महीना ₹4,000 अलग रखकर देखें। Cashly का 3X चेक बजट का एक अंदाज़ा है, RBI का नियम नहीं।\n\nइस वीडियो में Cashly का AI अवतार है।\n#EMI #SalaryBudget #Cashly #Shorts",
+      "publishedAt": "2026-12-29T15:00:22.000Z",
+      "thumbnail": "https://i.ytimg.com/vi/0tqUYu93KWs/maxresdefault.jpg",
+      "thumbnails": {
+        "default": "https://i.ytimg.com/vi/0tqUYu93KWs/default.jpg",
+        "high": "https://i.ytimg.com/vi/0tqUYu93KWs/hqdefault.jpg",
+        "maxres": "https://i.ytimg.com/vi/0tqUYu93KWs/maxresdefault.jpg",
+        "medium": "https://i.ytimg.com/vi/0tqUYu93KWs/mqdefault.jpg",
+        "shortsAspectRatio": "https://i.ytimg.com/vi/0tqUYu93KWs/sardefault.jpg",
+        "standard": "https://i.ytimg.com/vi/0tqUYu93KWs/sddefault.jpg"
+      },
+      "durationSeconds": 48,
+      "defaultLanguage": "en-IN",
+      "defaultAudioLanguage": "hi",
+      "language": "hi",
+      "tags": [
+        "Cashly",
+        "bank help Hindi",
+        "credit card help",
+        "UPI help",
+        "net banking",
+        "money tips Hindi"
+      ],
+      "categoryId": "27",
+      "availability": "public",
+      "liveStatus": "none",
+      "contentType": "unknown",
+      "classificationSource": "unknown",
+      "embeddable": true,
+      "watchUrl": "https://www.youtube.com/watch?v=0tqUYu93KWs",
+      "playlistIds": [
+        "PL-BqZDiBAYW7gBhHo17mmI6Fu7lF9Ga_v"
+      ]
+    },
+    {
       "id": "Tyvs6kNesVI",
       "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
       "channelTitle": "Cashly",
@@ -4693,7 +4732,8 @@
         "HopbJnZYJDc",
         "AIe8WpGF17s",
         "W1B67Bc57-I",
-        "de4xB4W_FUc"
+        "de4xB4W_FUc",
+        "0tqUYu93KWs"
       ]
     },
     {
@@ -4749,7 +4789,7 @@
     }
   ],
   "identityVerifiedAt": "2026-11-28T11:33:56.326Z",
-  "lastSuccessfulSync": "2026-12-28T08:02:57.472Z",
-  "lastContentChange": "2026-12-28T08:02:57.472Z",
+  "lastSuccessfulSync": "2026-12-29T18:47:52.379Z",
+  "lastContentChange": "2026-12-29T18:47:52.379Z",
   "lastSuccessfulPublication": null
 }
