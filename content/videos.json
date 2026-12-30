@@ -5,6 +5,48 @@
   "handle": "@cashlybyVKS",
   "videos": [
     {
+      "id": "eRV-Vg2ba_I",
+      "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
+      "channelTitle": "Cashly",
+      "title": "No Cost EMI में ₹2,000 की किस्त ₹2,300 से महँगी कैसे? | फोन खरीदने से पहले देखें",
+      "description": "एक ही फोन, दो दुकानें। एक जगह ₹2,000 की No Cost EMI, दूसरी जगह ब्याज के साथ ₹2,300 की किस्त। आप कौन सा ऑफर चुनेंगे?\n\nपहले अपना जवाब सोचिए। फिर दोनों रसीदों पर महीनों की संख्या, फीस और कुल भुगतान मिलाइए। एक ₹1,500 का प्रोटेक्शन प्लान पूरा जवाब बदल सकता है।\n\n00:00 छोटी किस्त या छोटा बिल?\n00:18 एक फोन के दो ऑफर\n00:48 ₹1,199 का फर्क कैसे निकला\n01:44 बिना EMI की कीमत और ब्रांड की छूट\n02:20 प्रोटेक्शन प्लान से बदला हिसाब\n02:49 फोन खरीदने से पहले दो सवाल\n03:28 अगला मामला — एक बिल, दो चार्ज\n\nये आंकड़े गणित समझाने के लिए काल्पनिक हैं। असली ऑफर में बैंक और स्टोर से कुल भुगतान, टैक्स, फीस और अनिवार्य ऐड-ऑन लिखित में पूछें।\nसंदर्भ — SBI Card Merchant Credit Card EMI Calculator\nhttps://www.sbicard.com/en/calculator/merchant-emi-calculator.page\n\nआप पहले कौन सी किस्त चुनते और क्यों? कमेंट में बताइए।\nइस कहानी में AI से बने किरदार, आवाज़ें और संगीत इस्तेमाल हुए हैं।\n\n#NoCostEMI #CreditCardEMI #Cashly",
+      "publishedAt": "2026-12-30T13:30:21.000Z",
+      "thumbnail": "https://i.ytimg.com/vi/eRV-Vg2ba_I/maxresdefault.jpg",
+      "thumbnails": {
+        "default": "https://i.ytimg.com/vi/eRV-Vg2ba_I/default.jpg",
+        "high": "https://i.ytimg.com/vi/eRV-Vg2ba_I/hqdefault.jpg",
+        "maxres": "https://i.ytimg.com/vi/eRV-Vg2ba_I/maxresdefault.jpg",
+        "medium": "https://i.ytimg.com/vi/eRV-Vg2ba_I/mqdefault.jpg",
+        "standard": "https://i.ytimg.com/vi/eRV-Vg2ba_I/sddefault.jpg"
+      },
+      "durationSeconds": 220,
+      "defaultLanguage": "en-IN",
+      "defaultAudioLanguage": "hi",
+      "language": "hi",
+      "tags": [
+        "Cashly",
+        "bank help Hindi",
+        "credit card help",
+        "UPI help",
+        "net banking",
+        "money tips Hindi",
+        "No Cost EMI",
+        "No Cost EMI explained in Hindi",
+        "credit card EMI",
+        "EMI calculator",
+        "mobile EMI",
+        "EMI processing fee"
+      ],
+      "categoryId": "27",
+      "availability": "public",
+      "liveStatus": "none",
+      "contentType": "unknown",
+      "classificationSource": "unknown",
+      "embeddable": true,
+      "watchUrl": "https://www.youtube.com/watch?v=eRV-Vg2ba_I",
+      "playlistIds": []
+    },
+    {
       "id": "0tqUYu93KWs",
       "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
       "channelTitle": "Cashly",
@@ -4789,7 +4831,7 @@
     }
   ],
   "identityVerifiedAt": "2026-11-28T11:33:56.326Z",
-  "lastSuccessfulSync": "2026-12-29T18:47:52.379Z",
-  "lastContentChange": "2026-12-29T18:47:52.379Z",
+  "lastSuccessfulSync": "2026-12-30T16:02:05.360Z",
+  "lastContentChange": "2026-12-30T16:02:05.360Z",
   "lastSuccessfulPublication": null
 }
