@@ -5,6 +5,49 @@
   "handle": "@cashlybyVKS",
   "videos": [
     {
+      "id": "hC_LhtMtcSc",
+      "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
+      "channelTitle": "Cashly",
+      "title": "₹30,000 आए, बस ₹500 बचे! 5 मिनट में क्या हुआ? #Shorts",
+      "description": "किराया, स्कूटर की किस्त और कार्ड बिल। तीन ऑटो पेमेंट के बाद मीरा के पास कितना बचा? अपने अगले महीने का हिसाब आज ही लगाइए।\nजुड़ा हुआ पूरा वीडियो देखें — सतयुग से कलयुग तक।\nकाल्पनिक उदाहरण। #Salary #Budgeting #Cashly",
+      "publishedAt": "2027-01-02T07:00:15.000Z",
+      "thumbnail": "https://i.ytimg.com/vi/hC_LhtMtcSc/maxresdefault.jpg",
+      "thumbnails": {
+        "default": "https://i.ytimg.com/vi/hC_LhtMtcSc/default.jpg",
+        "high": "https://i.ytimg.com/vi/hC_LhtMtcSc/hqdefault.jpg",
+        "maxres": "https://i.ytimg.com/vi/hC_LhtMtcSc/maxresdefault.jpg",
+        "medium": "https://i.ytimg.com/vi/hC_LhtMtcSc/mqdefault.jpg",
+        "shortsAspectRatio": "https://i.ytimg.com/vi/hC_LhtMtcSc/sardefault.jpg",
+        "standard": "https://i.ytimg.com/vi/hC_LhtMtcSc/sddefault.jpg"
+      },
+      "durationSeconds": 45,
+      "defaultLanguage": "en-IN",
+      "defaultAudioLanguage": "hi",
+      "language": "hi",
+      "tags": [
+        "Cashly",
+        "money tips Hindi",
+        "salary budgeting",
+        "monthly budget Hindi",
+        "auto payment",
+        "EMI",
+        "पैसे कैसे बचाएं",
+        "सैलरी का हिसाब",
+        "सतयुग से कलयुग तक",
+        "personal finance Hindi"
+      ],
+      "categoryId": "27",
+      "availability": "public",
+      "liveStatus": "none",
+      "contentType": "unknown",
+      "classificationSource": "unknown",
+      "embeddable": true,
+      "watchUrl": "https://www.youtube.com/watch?v=hC_LhtMtcSc",
+      "playlistIds": [
+        "PL-BqZDiBAYW7gBhHo17mmI6Fu7lF9Ga_v"
+      ]
+    },
+    {
       "id": "QgSMKJEdq_E",
       "channelId": "UCfhIm-gZXMWel81oPMSm2qQ",
       "channelTitle": "Cashly",
@@ -4815,7 +4858,8 @@
         "AIe8WpGF17s",
         "W1B67Bc57-I",
         "de4xB4W_FUc",
-        "0tqUYu93KWs"
+        "0tqUYu93KWs",
+        "hC_LhtMtcSc"
       ]
     },
     {
@@ -4871,7 +4915,7 @@
     }
   ],
   "identityVerifiedAt": "2026-11-28T11:33:56.326Z",
-  "lastSuccessfulSync": "2027-01-01T22:42:19.935Z",
-  "lastContentChange": "2027-01-01T22:42:19.935Z",
+  "lastSuccessfulSync": "2027-01-02T11:24:58.841Z",
+  "lastContentChange": "2027-01-02T11:24:58.841Z",
   "lastSuccessfulPublication": null
 }
